@@ -1,0 +1,137 @@
+import Foundation
+
+/// O que um processo deixou: saídas, código de saída e se foi interrompido.
+public struct ProcessResult: Sendable {
+    public let status: Int32
+    public let stdout: String
+    public let stderr: String
+    /// Passou do prazo e foi encerrado.
+    public let timedOut: Bool
+    /// Escreveu mais que o limite e foi encerrado: o que passou do limite se perdeu.
+    public let truncated: Bool
+    public let duration: Duration
+
+    public var succeeded: Bool { status == 0 && !timedOut }
+}
+
+/// Roda um programa com prazo e com teto de saída. O código do aluno pode nunca terminar ou
+/// imprimir sem parar: nos dois casos o processo é encerrado e a rodada sempre termina.
+public enum ProcessRunner {
+    public static func run(
+        _ executable: URL,
+        arguments: [String] = [],
+        in directory: URL? = nil,
+        environment: [String: String]? = nil,
+        timeout: Duration = .seconds(10),
+        outputLimit: Int = 256 * 1024
+    ) async throws -> ProcessResult {
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments
+        process.currentDirectoryURL = directory
+        if let environment { process.environment = environment }
+        process.standardInput = FileHandle.nullDevice
+        let out = Pipe()
+        let err = Pipe()
+        process.standardOutput = out
+        process.standardError = err
+
+        let buffer = OutputBuffer(limit: outputLimit)
+        // Lidas enquanto o processo roda: um pipe cheio (64 KB) travaria quem escreve.
+        out.fileHandleForReading.readabilityHandler = { handle in
+            let data = handle.availableData
+            if !buffer.append(data, to: .stdout) { process.terminate() }
+        }
+        err.fileHandleForReading.readabilityHandler = { handle in
+            let data = handle.availableData
+            if !buffer.append(data, to: .stderr) { process.terminate() }
+        }
+
+        let clock = ContinuousClock()
+        let start = clock.now
+        let finished = Flag()
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            process.terminationHandler = { _ in continuation.resume() }
+            do {
+                try process.run()
+            } catch {
+                process.terminationHandler = nil
+                continuation.resume(throwing: error)
+                return
+            }
+            Task.detached {
+                try? await Task.sleep(for: timeout)
+                guard !finished.isSet, process.isRunning else { return }
+                buffer.markTimedOut()
+                process.terminate()
+                // Quem ignora o SIGTERM leva o SIGKILL meio segundo depois.
+                try? await Task.sleep(for: .milliseconds(500))
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+            }
+        }
+        finished.set()
+        out.fileHandleForReading.readabilityHandler = nil
+        err.fileHandleForReading.readabilityHandler = nil
+        // O que sobrou nos pipes depois do fim.
+        buffer.append(out.fileHandleForReading.readDataToEndOfFile(), to: .stdout)
+        buffer.append(err.fileHandleForReading.readDataToEndOfFile(), to: .stderr)
+        let (stdout, stderr, timedOut, truncated) = buffer.snapshot()
+        return ProcessResult(
+            status: process.terminationStatus,
+            stdout: stdout,
+            stderr: stderr,
+            timedOut: timedOut,
+            truncated: truncated,
+            duration: clock.now - start
+        )
+    }
+}
+
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+
+    var isSet: Bool { lock.withLock { value } }
+    func set() { lock.withLock { value = true } }
+}
+
+/// As duas saídas juntas contra um teto só.
+private final class OutputBuffer: @unchecked Sendable {
+    enum Stream { case stdout, stderr }
+
+    private let lock = NSLock()
+    private let limit: Int
+    private var out = Data()
+    private var err = Data()
+    private var timedOut = false
+    private var truncated = false
+
+    init(limit: Int) { self.limit = limit }
+
+    /// Guarda o pedaço; devolve false quando o teto foi atingido.
+    @discardableResult
+    func append(_ data: Data, to stream: Stream) -> Bool {
+        lock.withLock {
+            let room = limit - out.count - err.count
+            guard room > 0 else {
+                if !data.isEmpty { truncated = true }
+                return data.isEmpty
+            }
+            let piece = data.prefix(room)
+            if piece.count < data.count { truncated = true }
+            switch stream {
+            case .stdout: out.append(piece)
+            case .stderr: err.append(piece)
+            }
+            return !truncated
+        }
+    }
+
+    func markTimedOut() { lock.withLock { timedOut = true } }
+
+    func snapshot() -> (String, String, Bool, Bool) {
+        lock.withLock {
+            (String(decoding: out, as: UTF8.self), String(decoding: err, as: UTF8.self), timedOut, truncated)
+        }
+    }
+}

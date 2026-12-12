@@ -1,0 +1,135 @@
+import Foundation
+import Testing
+@testable import RustCore
+
+@Suite(.serialized) struct Runner {
+    var runner: RustRunner? { toolchain.map(RustRunner.init) }
+
+    @Test(.enabled(if: toolchain != nil)) func runsAProgram() async {
+        let outcome = await runner!.run("fn main() { println!(\"olá, {}\", 40 + 2); }")
+        #expect(outcome.compiled)
+        #expect(outcome.process?.stdout == "olá, 42\n")
+        #expect(outcome.process?.status == 0)
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func reportsCompileErrors() async throws {
+        let outcome = await runner!.run("""
+        fn main() {
+            let s = String::from("oi");
+            let t = s;
+            println!("{s} {t}");
+        }
+        """)
+        #expect(!outcome.compiled)
+        let error = try #require(outcome.errors.first)
+        #expect(error.code == "E0382")
+        #expect(error.line(in: "main.rs") == 4)
+        #expect(error.rendered.contains("value borrowed here after move"))
+        #expect(error.explanation?.isEmpty == false)
+        #expect(ErrorGlossary.entry(error.code) != nil)
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func reportsPanics() async throws {
+        let outcome = await runner!.run("""
+        fn main() {
+            let v = vec![1, 2, 3];
+            let i = v.len();
+            println!("{}", v[i]);
+        }
+        """)
+        let panic = try #require(outcome.panic)
+        #expect(panic.location?.line == 4)
+        #expect(panic.message.contains("index out of bounds"))
+        #expect(outcome.process?.status != 0)
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func stopsEndlessPrograms() async {
+        let outcome = await runner!.run("fn main() { loop { print!(\"x\"); } }")
+        #expect(outcome.process?.timedOut == true || outcome.process?.truncated == true)
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func stopsEndlessTests() async throws {
+        let exercise = try #require(course.exercise(id: "variaveis1"))
+        let clock = ContinuousClock()
+        let start = clock.now
+        let outcome = await runner!.test(exercise, code: """
+        fn contar_ate(n: u32) -> u32 {
+            let mut c = 0;
+            while c != n + 1 { c += 0; }
+            c
+        }
+        """)
+        guard case .ran(let results, _) = outcome else {
+            Issue.record("não rodou: \(outcome)")
+            return
+        }
+        #expect(results.allSatisfy { $0.outcome == .timedOut })
+        #expect(clock.now - start < .seconds(20))
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func readsAssertions() async throws {
+        let exercise = try #require(course.exercise(id: "variaveis1"))
+        let outcome = await runner!.test(exercise, code: """
+        fn contar_ate(n: u32) -> u32 {
+            println!("contando até {n}");
+            n + 1
+        }
+        """)
+        guard case .ran(let results, _) = outcome else {
+            Issue.record("não rodou: \(outcome)")
+            return
+        }
+        let first = try #require(results.first)
+        #expect(first.outcome == .failed)
+        #expect(first.left == "4")
+        #expect(first.right == "3")
+        #expect(first.output == "contando até 3")
+        #expect(first.location?.file == "testes.rs")
+        #expect(first.message?.hasPrefix("assertion") == true)
+    }
+}
+
+@Suite struct Examples {
+    @Test func wrapsLooseCodeInMain() {
+        let example = CodeExample(info: "rust", body: "# let x = 1;\nprintln!(\"{x}\");")
+        #expect(example.display == "println!(\"{x}\");")
+        #expect(example.source == "fn main() {\nlet x = 1;\nprintln!(\"{x}\");\n}\n")
+        #expect(example.mode == .run)
+    }
+
+    @Test func keepsAttributesVisible() {
+        let example = CodeExample(info: "rust,compile_fail", body: "#[derive(Debug)]\nstruct P;\nfn main() {}")
+        #expect(example.display.hasPrefix("#[derive(Debug)]"))
+        #expect(example.mode == .compileFail)
+    }
+
+    @Test func textIsNotRun() {
+        #expect(CodeExample(info: "text", body: "$ cargo run").mode == .display)
+        #expect(CodeExample(info: "rust,ignore", body: "x").mode == .display)
+    }
+}
+
+@Suite struct Highlighting {
+    func kinds(_ code: String) -> [String: HighlightKind] {
+        let ns = code as NSString
+        return Dictionary(Highlighter.rust(code).map { (ns.substring(with: $0.range), $0.kind) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    @Test func basics() {
+        let k = kinds("fn soma<'a>(x: &'a str) -> i32 { println!(\"oi\"); let c = 'x'; 42 } // fim")
+        #expect(k["fn"] == .keyword)
+        #expect(k["'a"] == .lifetime)
+        #expect(k["str"] == .type)
+        #expect(k["println!"] == .macro)
+        #expect(k["\"oi\""] == .string)
+        #expect(k["'x'"] == .string)
+        #expect(k["42"] == .number)
+        #expect(k["// fim"] == .comment)
+    }
+
+    @Test func rawStringsAndAttributes() {
+        let k = kinds("#[derive(Debug)]\nlet s = r#\"a \"b\"\"#;")
+        #expect(k["#[derive(Debug)]"] == .attribute)
+        #expect(k["r#\"a \"b\"\"#"] == .string)
+    }
+}

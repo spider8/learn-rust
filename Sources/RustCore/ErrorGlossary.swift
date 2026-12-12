@@ -1,0 +1,57 @@
+import Foundation
+
+/// Os erros do compilador que mais aparecem para quem começa, explicados em português. A
+/// explicação completa, em inglês, vem do próprio rustc (`Diagnostic.explanation`).
+public enum ErrorGlossary {
+    public struct Entry: Sendable, Hashable {
+        public let code: String
+        public let title: String
+        /// Markdown curto: o que aconteceu e o conserto mais comum.
+        public let text: String
+    }
+
+    public static func entry(_ code: String?) -> Entry? {
+        code.flatMap { entries[$0] }
+    }
+
+    public static var all: [Entry] { entries.values.sorted { $0.code < $1.code } }
+
+    static let entries: [String: Entry] = Dictionary(uniqueKeysWithValues: [
+        Entry(code: "E0061", title: "Número errado de argumentos",
+              text: "A função foi chamada com mais ou menos argumentos do que a assinatura pede. Rust não tem argumentos opcionais nem valores padrão: confira a declaração com `fn` e passe exatamente o que ela lista."),
+        Entry(code: "E0106", title: "Falta o tempo de vida",
+              text: "Uma função devolve (ou uma struct guarda) uma referência, e o compilador não tem como saber de qual entrada ela vem. Anote com um tempo de vida (`fn f<'a>(x: &'a str) -> &'a str`) ou devolva um valor com dono, como `String`."),
+        Entry(code: "E0277", title: "O tipo não implementa o trait pedido",
+              text: "Algum código exige uma capacidade (somar, imprimir com `{}`, comparar) que o tipo não tem. Para imprimir uma struct, use `{:?}` com `#[derive(Debug)]`; para somar tipos diferentes, converta um deles com `as` ou `into()`."),
+        Entry(code: "E0282", title: "O compilador não conseguiu deduzir o tipo",
+              text: "Não há informação suficiente para inferir o tipo, como num `let v = Vec::new();` que nunca recebe nada, ou num `parse()` sem destino. Anote o tipo: `let v: Vec<i32> = Vec::new();` ou `\"42\".parse::<i32>()`."),
+        Entry(code: "E0308", title: "Tipos incompatíveis",
+              text: "O valor tem um tipo e o lugar espera outro. Causas comuns: um `;` no fim da última expressão de uma função (ela passa a devolver `()`), um `if` sem `else` usado como valor, ou `i32` onde se espera `u32`. Rust não converte números sozinho: use `as`."),
+        Entry(code: "E0369", title: "Operador sem implementação para o tipo",
+              text: "Um operador como `+` ou `==` foi usado com tipos que não o definem. Duas `String` não se somam direto: `s1 + &s2` (a primeira é consumida) ou `format!(\"{s1}{s2}\")`."),
+        Entry(code: "E0381", title: "Variável usada sem valor",
+              text: "Uma variável foi declarada e lida antes de receber valor em todos os caminhos. Rust não tem valor padrão implícito: inicialize na declaração ou garanta que todo `if` e todo `match` atribua algo."),
+        Entry(code: "E0382", title: "Uso depois de mover",
+              text: "O valor foi **movido** para outra variável ou para uma função, e o nome antigo deixou de valer. Tipos como `String` e `Vec` têm um dono só. Empreste com `&` se quem recebe só precisa ler, ou faça uma cópia explícita com `.clone()`."),
+        Entry(code: "E0384", title: "Atribuição dupla a uma variável imutável",
+              text: "Variáveis em Rust são imutáveis por padrão. Para mudar o valor, declare com `let mut`. Se a ideia era um valor novo com o mesmo nome, use outro `let` (sombreamento)."),
+        Entry(code: "E0425", title: "Nome não encontrado",
+              text: "O nome não existe neste escopo: erro de digitação, variável declarada dentro de um bloco `{}` que já fechou, ou função de outro módulo sem `use`."),
+        Entry(code: "E0499", title: "Dois empréstimos mutáveis ao mesmo tempo",
+              text: "Só pode existir **uma** referência `&mut` a um valor por vez. Termine de usar a primeira antes de criar a segunda; o empréstimo acaba no último uso, não no fim do bloco."),
+        Entry(code: "E0502", title: "Empréstimo mutável e compartilhado misturados",
+              text: "Enquanto existe uma referência `&` em uso, não dá para criar uma `&mut` (e vice-versa). Exemplo clássico: guardar `&v[0]` e depois dar `v.push(...)`, que pode realocar o vetor e deixar a referência apontando para memória liberada."),
+        Entry(code: "E0505", title: "Mover um valor emprestado",
+              text: "Há uma referência ao valor ainda em uso, e o código tenta movê-lo. O dono não pode entregar o valor enquanto alguém está com ele emprestado. Use a referência antes de mover, ou clone."),
+        Entry(code: "E0507", title: "Mover de dentro de uma referência",
+              text: "Pela referência dá para ler, não para tirar o valor do dono. Clone o campo (`.clone()`), troque por outro com `std::mem::take`, ou trabalhe com uma referência ao campo (`&x.campo`)."),
+        Entry(code: "E0596", title: "Empréstimo mutável de algo imutável",
+              text: "Para emprestar com `&mut`, a variável dona precisa ser `let mut`, e um parâmetro precisa ser declarado como `&mut T`."),
+        Entry(code: "E0597", title: "O valor não vive o bastante",
+              text: "Uma referência aponta para um valor que é destruído no fim do escopo dele, antes de a referência deixar de ser usada. Faça o valor viver mais (declare fora do bloco) ou guarde uma cópia com dono."),
+        Entry(code: "E0599", title: "Método não encontrado",
+              text: "O tipo não tem esse método: erro de digitação, método de outro tipo (`len()` existe em `String` e `Vec`, não em números), ou trait que define o método fora de escopo sem `use`."),
+        Entry(code: "E0716", title: "Valor temporário destruído enquanto emprestado",
+              text: "Uma referência foi tirada de um valor temporário (o resultado de uma chamada, por exemplo) que morre no fim da instrução. Guarde o valor numa variável com `let` antes de emprestar."),
+    ].map { ($0.code, $0) })
+}

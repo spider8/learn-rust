@@ -1,0 +1,104 @@
+import Foundation
+import Testing
+@testable import RustCore
+
+/// Precisa do Rust instalado: sem ele os testes que compilam são pulados. O mesmo caminho do
+/// app, mas síncrono, porque uma global não pode esperar.
+let toolchain: Toolchain? = Toolchain.candidates().lazy.compactMap { url -> Toolchain? in
+    guard FileManager.default.isExecutableFile(atPath: url.path) else { return nil }
+    let process = Process()
+    let pipe = Pipe()
+    process.executableURL = url
+    process.arguments = ["--version"]
+    process.environment = Toolchain.environment(for: url)
+    process.standardOutput = pipe
+    process.standardError = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return nil }
+    let version = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    process.waitUntilExit()
+    guard process.terminationStatus == 0, version.hasPrefix("rustc ") else { return nil }
+    return Toolchain(rustc: url, version: version.trimmingCharacters(in: .whitespacesAndNewlines))
+}.first
+let course = try! Course.load(from: Course.resourceDirectory)
+
+@Suite struct CourseLoading {
+    @Test func everyExerciseHasTests() {
+        #expect(!course.exercises.isEmpty)
+        for exercise in course.exercises {
+            #expect(!exercise.testCases.isEmpty, "\(exercise.id) sem testes")
+            #expect(!exercise.hints.isEmpty, "\(exercise.id) sem dicas")
+        }
+    }
+
+    @Test func exerciseIdsAreUnique() {
+        let ids = course.exercises.map(\.id)
+        #expect(Set(ids).count == ids.count)
+    }
+
+    @Test func testNamesComeFromDocComments() {
+        let cases = TestCase.parse("""
+        use super::*;
+
+        /// Soma dois números
+        #[test]
+        fn soma() {}
+
+        #[test]
+        #[should_panic]
+        fn sem_titulo() {}
+        """)
+        #expect(cases == [TestCase(function: "soma", title: "Soma dois números"),
+                          TestCase(function: "sem_titulo", title: "sem titulo")])
+    }
+}
+
+@Suite(.serialized) struct Grading {
+    /// A solução de referência passa em todos os testes, pelo mesmo caminho que o app usa.
+    @Test(.enabled(if: toolchain != nil), arguments: course.exercises)
+    func solutionPasses(_ exercise: Exercise) async {
+        let runner = RustRunner(toolchain: toolchain!)
+        let outcome = await runner.test(exercise, code: exercise.solution)
+        guard case .ran(let results, _) = outcome else {
+            Issue.record("\(exercise.id): a solução não rodou: \(outcome)")
+            return
+        }
+        for result in results where !result.passed {
+            Issue.record("\(exercise.id) · \(result.test.title): \(result.message ?? "") \(result.left ?? "") \(result.right ?? "")")
+        }
+    }
+
+    /// O código inicial não passa em tudo: o exercício tem o que fazer.
+    @Test(.enabled(if: toolchain != nil), arguments: course.exercises)
+    func starterFails(_ exercise: Exercise) async {
+        let runner = RustRunner(toolchain: toolchain!)
+        let outcome = await runner.test(exercise, code: exercise.starter)
+        switch outcome {
+        case .compileFailed:
+            #expect(exercise.kind == .fix, "\(exercise.id): o código inicial de um exercício de escrever deve compilar")
+        case .ran(let results, _):
+            #expect(results.contains { !$0.passed }, "\(exercise.id): o código inicial já passa em tudo")
+        case .failed(let message):
+            Issue.record("\(exercise.id): \(message)")
+        }
+    }
+
+    /// Respostas erradas mas plausíveis, em `WrongAnswers/<exercício>/`, não podem passar.
+    @Test(.enabled(if: toolchain != nil)) func wrongAnswersAreRejected() async throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("WrongAnswers")
+        let runner = RustRunner(toolchain: toolchain!)
+        var checked = 0
+        for id in try FileManager.default.contentsOfDirectory(atPath: folder.path) {
+            guard let exercise = course.exercise(id: id) else { continue }
+            let dir = folder.appendingPathComponent(id)
+            for file in try FileManager.default.contentsOfDirectory(atPath: dir.path) where file.hasSuffix(".rs") {
+                let code = try String(contentsOf: dir.appendingPathComponent(file), encoding: .utf8)
+                let outcome = await runner.test(exercise, code: code)
+                if case .ran(let results, _) = outcome, results.allSatisfy(\.passed) {
+                    Issue.record("\(id)/\(file) passou em todos os testes")
+                }
+                checked += 1
+            }
+        }
+        #expect(checked > 0)
+    }
+}

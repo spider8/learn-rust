@@ -1,0 +1,277 @@
+import Foundation
+
+/// Onde um `panic!` aconteceu: arquivo, linha e coluna.
+public struct SourceLocation: Sendable, Hashable {
+    public let file: String
+    public let line: Int
+    public let column: Int
+}
+
+/// O resultado de um `#[test]`.
+public struct TestResult: Sendable, Hashable {
+    public enum Outcome: Sendable, Hashable {
+        case passed, failed, timedOut
+    }
+
+    public let index: Int
+    public let test: TestCase
+    public let outcome: Outcome
+    /// A mensagem do `panic!` ("assertion `left == right` failed: …"), sem o `left`/`right`.
+    public let message: String?
+    /// Num `assert_eq!(obtido, esperado)`, os dois lados.
+    public let left: String?
+    public let right: String?
+    public let location: SourceLocation?
+    /// O que o código imprimiu com `println!` durante o teste.
+    public let output: String
+
+    public var passed: Bool { outcome == .passed }
+}
+
+public enum SuiteOutcome: Sendable {
+    case ran([TestResult], warnings: [Diagnostic])
+    case compileFailed([Diagnostic])
+    /// O app não conseguiu rodar (sem compilador, disco cheio): não é culpa do código do aluno.
+    case failed(String)
+}
+
+/// Um programa com `fn main`, do Rascunho ou de um exemplo de capítulo.
+public struct RunOutcome: Sendable {
+    public let diagnostics: [Diagnostic]
+    /// Nil quando não compilou.
+    public let process: ProcessResult?
+    public let compileTime: Duration
+    /// O `panic!` que derrubou o programa, se foi isso.
+    public let panic: Panic?
+
+    public struct Panic: Sendable, Hashable {
+        public let message: String
+        public let location: SourceLocation?
+    }
+
+    public var compiled: Bool { process != nil }
+    public var errors: [Diagnostic] { diagnostics.filter { $0.level == .error } }
+    public var warnings: [Diagnostic] { diagnostics.filter { $0.level == .warning } }
+}
+
+/// Compila e roda Rust com o `rustc` da máquina. Cada rodada usa uma pasta temporária própria,
+/// apagada no fim.
+public actor RustRunner {
+    public let toolchain: Toolchain
+
+    /// Prazo de cada teste e de cada programa. Um laço sem fim é interrompido aqui.
+    public static let testTimeLimit: Duration = .seconds(3)
+    public static let runTimeLimit: Duration = .seconds(5)
+    static let compileTimeLimit: Duration = .seconds(60)
+    /// Nome do módulo de testes e do arquivo dele.
+    public static let testModule = "testes"
+
+    public init(toolchain: Toolchain) {
+        self.toolchain = toolchain
+    }
+
+    // MARK: Exercícios
+
+    /// Compila o arquivo do aluno com o módulo de testes e roda cada teste num processo próprio,
+    /// para um laço sem fim num teste não levar os outros junto.
+    public func test(_ exercise: Exercise, code: String) async -> SuiteOutcome {
+        let dir: URL
+        do { dir = try makeWorkDirectory() } catch { return .failed("Não deu para criar a pasta temporária: \(error.localizedDescription)") }
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        // O módulo de testes entra por `#[path]` numa linha no fim: as linhas do aluno ficam com
+        // os mesmos números, e um erro nos testes aponta para `testes.rs`.
+        let source = code + (code.hasSuffix("\n") ? "" : "\n")
+            + "#[cfg(test)] #[path = \"\(Self.testModule).rs\"] mod \(Self.testModule);\n"
+        let binary = dir.appendingPathComponent("testes-bin")
+        do {
+            try source.write(to: dir.appendingPathComponent(exercise.fileName), atomically: true, encoding: .utf8)
+            try exercise.tests.write(to: dir.appendingPathComponent(Self.testModule + ".rs"), atomically: true, encoding: .utf8)
+        } catch {
+            return .failed("Não deu para gravar o código: \(error.localizedDescription)")
+        }
+
+        let compile: ProcessResult
+        do {
+            compile = try await rustc(["--test", exercise.fileName, "-o", binary.path], in: dir)
+        } catch {
+            return .failed("Não deu para abrir o rustc em \(toolchain.rustc.path): \(error.localizedDescription)")
+        }
+        let diagnostics = Diagnostic.parse(compile.stderr)
+        if compile.timedOut { return .failed("O rustc passou de \(Self.compileTimeLimit.seconds) s e foi interrompido.") }
+        guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
+            let errors = diagnostics.filter { $0.level == .error }
+            return errors.isEmpty ? .failed(compile.stderr.isEmpty ? "O rustc falhou sem dizer por quê." : compile.stderr) : .compileFailed(diagnostics)
+        }
+
+        let results = await withTaskGroup(of: TestResult.self) { group in
+            for (i, test) in exercise.testCases.enumerated() {
+                group.addTask { await Self.runTest(binary, index: i, test: test, in: dir) }
+            }
+            var all: [TestResult] = []
+            for await result in group { all.append(result) }
+            return all.sorted { $0.index < $1.index }
+        }
+        return .ran(results, warnings: diagnostics.filter { $0.level == .warning })
+    }
+
+    static func runTest(_ binary: URL, index: Int, test: TestCase, in dir: URL) async -> TestResult {
+        let name = "\(testModule)::\(test.function)"
+        let result = try? await ProcessRunner.run(binary, arguments: ["--exact", name, "--test-threads", "1"],
+                                                  in: dir, environment: ["RUST_BACKTRACE": "0"], timeout: testTimeLimit,
+                                                  outputLimit: 64 * 1024)
+        guard let result else {
+            return TestResult(index: index, test: test, outcome: .failed, message: "O teste não abriu.", left: nil, right: nil,
+                              location: nil, output: "")
+        }
+        if result.timedOut {
+            return TestResult(index: index, test: test, outcome: .timedOut, message: nil, left: nil, right: nil, location: nil,
+                              output: TestOutput.captured(result.stdout, test: name) ?? "")
+        }
+        if result.status == 0, result.stdout.contains("test \(name) ... ok") {
+            return TestResult(index: index, test: test, outcome: .passed, message: nil, left: nil, right: nil, location: nil, output: "")
+        }
+        let failure = TestOutput.failure(stdout: result.stdout, stderr: result.stderr, test: name, status: result.status)
+        return TestResult(index: index, test: test, outcome: .failed, message: failure.message, left: failure.left,
+                          right: failure.right, location: failure.location, output: failure.output)
+    }
+
+    // MARK: Programas
+
+    /// Compila um programa com `fn main` e roda. O arquivo se chama `fileName`, e é esse o nome
+    /// que aparece nas mensagens do compilador.
+    public func run(_ code: String, fileName: String = "main.rs") async -> RunOutcome {
+        let clock = ContinuousClock()
+        let start = clock.now
+        guard let dir = try? makeWorkDirectory() else {
+            return RunOutcome(diagnostics: [Self.appError("Não deu para criar a pasta temporária.")], process: nil,
+                              compileTime: .zero, panic: nil)
+        }
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let binary = dir.appendingPathComponent("programa")
+        do {
+            try code.write(to: dir.appendingPathComponent(fileName), atomically: true, encoding: .utf8)
+            let compile = try await rustc([fileName, "-o", binary.path], in: dir)
+            let diagnostics = Diagnostic.parse(compile.stderr)
+            let compileTime = clock.now - start
+            guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
+                let shown = diagnostics.contains { $0.level == .error } ? diagnostics
+                    : diagnostics + [Self.appError(compile.timedOut ? "O rustc passou do prazo." : "O rustc falhou sem dizer por quê.")]
+                return RunOutcome(diagnostics: shown, process: nil, compileTime: compileTime, panic: nil)
+            }
+            let process = try await ProcessRunner.run(binary, in: dir, environment: ["RUST_BACKTRACE": "0"],
+                                                      timeout: Self.runTimeLimit, outputLimit: 128 * 1024)
+            return RunOutcome(diagnostics: diagnostics, process: process, compileTime: compileTime,
+                              panic: TestOutput.panic(in: process.stderr))
+        } catch {
+            return RunOutcome(diagnostics: [Self.appError("Não deu para rodar o rustc: \(error.localizedDescription)")],
+                              process: nil, compileTime: clock.now - start, panic: nil)
+        }
+    }
+
+    // MARK: Apoio
+
+    private func rustc(_ arguments: [String], in dir: URL) async throws -> ProcessResult {
+        try await ProcessRunner.run(
+            toolchain.rustc,
+            arguments: ["--edition", Toolchain.edition, "--error-format=json", "--color", "never", "-C", "debuginfo=0"] + arguments,
+            in: dir,
+            environment: toolchain.environment,
+            timeout: Self.compileTimeLimit,
+            outputLimit: 1024 * 1024
+        )
+    }
+
+    private func makeWorkDirectory() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("LearnRust", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    static func appError(_ message: String) -> Diagnostic {
+        Diagnostic(id: 0, level: .error, message: message, code: nil, lint: nil, explanation: nil, spans: [], children: [],
+                   rendered: message)
+    }
+}
+
+extension Duration {
+    var seconds: Int { Int(components.seconds) }
+}
+
+/// Lê o que o executável de testes do Rust (libtest) escreve.
+enum TestOutput {
+    struct Failure {
+        var message: String?
+        var left: String?
+        var right: String?
+        var location: SourceLocation?
+        var output: String
+    }
+
+    /// O trecho entre `---- testes::nome stdout ----` e o resumo final.
+    static func section(_ stdout: String, test: String) -> String? {
+        guard let start = stdout.range(of: "---- \(test) stdout ----\n") else { return nil }
+        let rest = stdout[start.upperBound...]
+        let end = rest.range(of: "\n\nfailures:\n")?.lowerBound ?? rest.endIndex
+        return String(rest[..<end])
+    }
+
+    /// O que o teste imprimiu antes de terminar, se ele chegou a imprimir.
+    static func captured(_ stdout: String, test: String) -> String? {
+        let lines = stdout.split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.hasPrefix("running ") && !$0.hasPrefix("test \(test)") }
+        let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    static func failure(stdout: String, stderr: String, test: String, status: Int32) -> Failure {
+        guard let section = section(stdout, test: test) else {
+            // O processo morreu antes do resumo: estouro de pilha, abort, sinal.
+            let message = stderr.contains("has overflowed its stack")
+                ? "Estouro de pilha: provavelmente uma recursão sem caso base."
+                : "O teste terminou de forma anormal (código \(status))." + (stderr.isEmpty ? "" : "\n" + stderr.trimmingCharacters(in: .whitespacesAndNewlines))
+            return Failure(message: message, output: "")
+        }
+        guard let panic = panic(in: section) else {
+            return Failure(message: section.trimmingCharacters(in: .whitespacesAndNewlines), output: "")
+        }
+        // O que vem antes da linha do panic é o que o código imprimiu.
+        let printed = section.components(separatedBy: "\nthread '").first.map { String($0) } ?? ""
+        let output = section.hasPrefix("thread '") ? "" : printed.trimmingCharacters(in: .newlines)
+
+        var message: [String] = []
+        var failure = Failure(location: panic.location, output: output)
+        for line in panic.message.split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.hasPrefix("  left: ") {
+                failure.left = String(line.dropFirst("  left: ".count))
+            } else if line.hasPrefix(" right: ") {
+                failure.right = String(line.dropFirst(" right: ".count))
+            } else {
+                message.append(String(line))
+            }
+        }
+        failure.message = message.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return failure
+    }
+
+    /// `thread 'x' (123) panicked at arquivo.rs:6:5:` seguido da mensagem, até a nota do
+    /// `RUST_BACKTRACE`.
+    static func panic(in text: String) -> RunOutcome.Panic? {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        guard let i = lines.firstIndex(where: { $0.hasPrefix("thread '") && $0.contains("panicked at") }) else { return nil }
+        let header = lines[i]
+        var location: SourceLocation?
+        if let match = header.firstMatch(of: /panicked at (.+?):(\d+):(\d+):?$/) {
+            location = SourceLocation(file: String(match.output.1), line: Int(match.output.2) ?? 0, column: Int(match.output.3) ?? 0)
+        }
+        var body: [String] = []
+        for line in lines[(i + 1)...] {
+            if line.hasPrefix("note: run with `RUST_BACKTRACE") { break }
+            body.append(line)
+        }
+        let message = body.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return RunOutcome.Panic(message: message, location: location)
+    }
+}
