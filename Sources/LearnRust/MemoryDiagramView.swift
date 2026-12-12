@@ -45,30 +45,39 @@ private struct StepView: View {
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(alignment: .top, spacing: 64) {
-                VStack(alignment: .leading, spacing: 8) {
-                    LabelText("Pilha")
-                    ForEach(step.frames, id: \.name) { frame($0) }
-                }
-                .fixedSize()
-                if showsHeap {
-                    VStack(alignment: .leading, spacing: 8) {
-                        LabelText("Heap")
-                        if step.heap.isEmpty {
-                            Text("vazio").font(.system(size: mono)).foregroundStyle(Theme.tertiary)
-                        }
-                        ForEach(step.heap, id: \.id) { block($0) }
-                    }
-                    .fixedSize()
-                }
-                Spacer(minLength: 0)
-            }
-            .overlayPreferenceValue(Anchors.self) { anchors in
-                GeometryReader { proxy in arrows(anchors, proxy) }
+            // Um texto longo no heap não cabe na coluna estreita: rola de lado, em vez de alargar
+            // a coluna inteira e cortar o capítulo pela esquerda.
+            ViewThatFits(in: .horizontal) {
+                columns
+                ScrollView(.horizontal) { columns.padding(.bottom, 12) }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
+    }
+
+    private var columns: some View {
+        HStack(alignment: .top, spacing: 64) {
+            VStack(alignment: .leading, spacing: 8) {
+                LabelText("Pilha")
+                ForEach(step.frames, id: \.name) { frame($0) }
+            }
+            .fixedSize()
+            if showsHeap {
+                VStack(alignment: .leading, spacing: 8) {
+                    LabelText("Heap")
+                    if step.heap.isEmpty {
+                        Text("vazio").font(.system(size: mono)).foregroundStyle(Theme.tertiary)
+                    }
+                    ForEach(step.heap, id: \.id) { block($0) }
+                }
+                .fixedSize()
+            }
+            Spacer(minLength: 0)
+        }
+        .overlayPreferenceValue(Anchors.self) { anchors in
+            GeometryReader { proxy in arrows(anchors, proxy) }
+        }
     }
 
     // MARK: Pilha

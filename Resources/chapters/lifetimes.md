@@ -123,7 +123,7 @@ impl<'a> Citacao<'a> {
 }
 
 fn main() {
-    let livro = String::from("Era uma vez. Depois, outra vez.");
+    let livro = String::from("Era uma vez. Fim.");
     let c = Citacao::primeira_frase(&livro);
     println!("{}", c.trecho);
 }
@@ -133,10 +133,10 @@ fn main() {
 
 ```memoria
 main
-  livro: -> a  len 31, cap 31
+  livro: -> a  len 17, cap 17
   c: -> a[0]  trecho, len 12
 heap
-  a: [E r a · u m a · v e z . · D e p o i s , · o u t r a · v e z .]
+  a: [E r a · u m a · v e z . · F i m .]
 ```
 
 Se o livro for descartado antes da citação ser usada, é de novo o E0597. A struct carrega a mesma regra de qualquer referência.

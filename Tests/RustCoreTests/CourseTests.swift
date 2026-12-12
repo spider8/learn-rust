@@ -181,6 +181,13 @@ func errorCode(in text: String) -> String? {
     for chapter in course.chapters {
         for example in CodeExample.all(in: chapter.text) where example.language == "memoria" {
             #expect(throws: Never.self, "\(chapter.id)") { try MemoryDiagram(example.display) }
+            // Até aqui o bloco cabe ao lado da pilha na janela padrão; passou disso, o leitor
+            // precisa rolar o desenho de lado.
+            for step in (try? MemoryDiagram(example.display))?.steps ?? [] {
+                for block in step.heap {
+                    #expect(block.cells.count <= 18, "\(chapter.id): o bloco \(block.id) tem \(block.cells.count) células")
+                }
+            }
             parsed += 1
         }
     }

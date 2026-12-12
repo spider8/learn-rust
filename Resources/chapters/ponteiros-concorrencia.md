@@ -49,12 +49,14 @@ fn main() {
 }
 ```
 
+Na memória, só o primeiro `Item` fica na pilha. Cada `Box` guarda o endereço do item seguinte no heap, desenhado logo abaixo:
+
 ```memoria
 main
-  lista: -> a  Item 1 e o Box
+  lista: -> a  Item(1, Box)
 heap
-  a: Item 2 e o Box para b
-  b: Item 3 e o Box para c
+  a: Item(2, Box ↓)
+  b: Item(3, Box ↓)
   c: Fim
 ```
 
