@@ -20,10 +20,10 @@ e resolvendo exercícios corrigidos por testes, com o rustc da sua máquina.
 
 ## O que tem dentro
 
-- **13 capítulos**, por enquanto: de *Olá, compilador* até *Genéricos e traits*, passando por ownership, empréstimos, slices, structs, enums, coleções, erros e módulos. São 113 exemplos que rodam ali mesmo, incluindo os que não compilam de propósito, e 9 desenhos da pilha e do heap.
-- **53 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 172 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
+- **16 capítulos**, de *Olá, compilador* até *Smart pointers e threads*, passando por ownership, empréstimos, slices, structs, enums, coleções, erros, módulos, genéricos e traits, lifetimes, closures e iteradores. São 149 exemplos que rodam ali mesmo, incluindo os que não compilam de propósito, e 11 desenhos da pilha e do heap.
+- **67 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 213 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
 - **Rascunho:** um `main.rs` só seu, para testar ideias e ler os erros do compilador com calma.
-- **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 20) trazem uma explicação curta em português, além da mensagem original e do `rustc --explain` completo.
+- **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 22) trazem uma explicação curta em português, além da mensagem original e do `rustc --explain` completo.
 
 Todo o conteúdo está em português. Nada sai da sua máquina: o app chama o `rustc` local.
 
@@ -31,7 +31,7 @@ Todo o conteúdo está em português. Nada sai da sua máquina: o app chama o `r
 
 Cada capítulo é uma leitura em serifa, numa coluna estreita. Os blocos de Rust têm **Executar**: o rustc compila e roda o exemplo e a saída aparece embaixo, com o tempo de compilação e de execução. Os exemplos que não compilam de propósito têm **Compilar** e mostram o erro, que é o assunto do parágrafo. Qualquer exemplo pode ser aberto no Rascunho.
 
-Nos capítulos de ownership, desenhos mostram a pilha e o heap a cada passo: os quadros de cada função, os ponteiros como setas, a variável que perdeu a posse riscada e o bloco já devolvido. Um ponteiro para memória liberada aparece tracejado em vermelho, que é o que o compilador impede.
+Nos capítulos de ownership, empréstimos, slices, coleções, lifetimes e smart pointers, desenhos mostram a pilha e o heap a cada passo: os quadros de cada função, os ponteiros como setas, a variável que perdeu a posse riscada e o bloco já devolvido. Um ponteiro para memória liberada aparece tracejado em vermelho, que é o que o compilador impede.
 
 ![Desenho da pilha e do heap: depois do push, a referência antiga aponta para memória liberada](docs/screenshots/memoria.png)
 
@@ -100,6 +100,20 @@ As dicas abrem uma de cada vez. A solução fica a um clique, com confirmação,
 | 13 | Bichos que se apresentam | Implemente | implementar uma trait e trocar o método padrão |
 | 13 | Ponto na tela | Faça compilar | implementar `Display` |
 | 13 | Converter o erro | Faça compilar | E0277: o `?` converte o erro com `From` |
+| 14 | A mais longa | Faça compilar | E0106: dizer de onde vem a referência |
+| 14 | Escopo curto | Preveja | o resultado vale o tempo do mais curto |
+| 14 | Ligado demais | Faça compilar | E0597: ligar só o parâmetro de onde a saída vem |
+| 14 | Palavras de uma frase | Implemente | struct com lifetime |
+| 15 | Closure que altera | Faça compilar | E0596: chamar uma closure `FnMut` |
+| 15 | Quando o map roda | Preveja | iteradores são preguiçosos |
+| 15 | Notas da turma | Implemente | `filter`, `map`, `count`, `sum` e `collect` |
+| 15 | Contagem regressiva | Implemente | implementar `Iterator` |
+| 15 | Sem laços | Refatore | `map`, `filter`, `collect` e `all` no lugar do `for` |
+| 16 | Pasta dentro de pasta | Faça compilar | E0072: tipo recursivo precisa de `Box` |
+| 16 | Lista encadeada | Implemente | `Box` num tipo recursivo |
+| 16 | Quantos donos | Preveja | `Rc` conta os donos |
+| 16 | Levar para a thread | Faça compilar | E0373: `move` na closure da thread |
+| 16 | Dividir o trabalho | Implemente | `spawn`, `join` e `Arc<Mutex<T>>` |
 
 Num exercício **Preveja**, o programa é só leitura. Depois de responder, o app mostra se acertou, explica por quê e compila o programa de verdade, com a saída ou o erro do rustc ao lado da explicação. Num **Refatore**, as palavras proibidas (fora de comentários e textos entre aspas) recusam a resposta antes de compilar, com a linha de cada uma.
 
@@ -144,7 +158,7 @@ swift test
 Os 25 testes, com o rustc instalado, conferem que:
 
 - a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila, e o código de erro que o exercício cita é o que o rustc dá; nos **Refatore** ele usa a palavra proibida);
-- 62 respostas erradas plausíveis falham em pelo menos um teste ou são recusadas;
+- 81 respostas erradas plausíveis falham em pelo menos um teste ou são recusadas;
 - a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo erro, a mesma saída ou o mesmo pânico;
 - cada exemplo dos capítulos faz o que o texto diz: compila e roda sem avisos, não compila (com o código de erro que o texto cita), entra em pânico ou avisa, conforme a marca do bloco;
 - todo desenho de memória dos capítulos se lê sem erro, e todo título de seção é de segundo nível;

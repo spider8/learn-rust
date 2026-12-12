@@ -55,6 +55,11 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
 - **Numa previsão, o programa não pode ficar num `VSplitView`**: ele divide a altura ao meio, e
   nove linhas de código empurravam a explicação e a saída do rustc para baixo da dobra. O
   programa não muda, então ganha a altura das suas linhas.
+- **Um `fixedSize()` largo demais alarga a coluna inteira**, e o capítulo aparece cortado pela
+  esquerda na janela mínima, do título para baixo. Foi um texto de 31 células no heap do
+  capítulo 14. O desenho agora tem `ViewThatFits` com uma forma que rola de lado. Regra:
+  fotografe todos os capítulos na largura mínima depois de acrescentar desenhos; o teste dos
+  desenhos limita os blocos a 18 células.
 - **`-test` grava o progresso num arquivo temporário**, por isso cada foto feita com ele começa
   de zero exercícios resolvidos. Não é perda de progresso.
 
@@ -73,6 +78,13 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
   ("type mismatch resolving `<i32 as FromStr>::Err`"). Com `texto.parse::<i32>()?`, o erro é o
   E0277 claro ("`?` couldn't convert the error"). O teste `starterFails` confere o código que o
   conceito e as dicas "O E0xxx diz…" citam.
+- **Proibir só `for` num Refatore deixa passar um `while`** com os mesmos índices e
+  acumuladores. Quando o assunto é "sem laço", proíba `for`, `while` e `loop`, e escreva uma
+  resposta errada com a fuga óbvia.
+- **Uma comparação de tamanho em bytes passa por testes sem acento.** A resposta errada com
+  `len()` em `mais-longo` passou até entrar um teste de empate entre `"lua"` e `"céu"`.
+- **O desenho de memória não mostra o nome dos blocos do heap**: só as setas da pilha. Um rótulo
+  como "Box para b" fala de um nome invisível; escreva o conteúdo (`Item(2, Box ↓)`).
 - **Diga o código do erro na abertura do bloco** (`rust,compile_fail,E0382`) sempre que o texto
   citar o código: o teste confere com o rustc, e um exemplo que passou a dar outro erro não
   passa despercebido.
@@ -82,12 +94,11 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
 - **Um aviso de outro app travado na VM faz o `screencapture -l` falhar** com "could not create
   image from window", mesmo com o id certo da janela. Feche os avisos (um "Parsers quit
   unexpectedly" de outra sessão, aqui) antes de fotografar.
-- **O `caffeinate -t 3600` acaba no meio de uma sessão longa**, e a próxima foto falha com o
-  mesmo erro. Use `-t 14400` e, se a tela já dormiu, mova o mouse com o `vmpal_act` para
-  acordá-la.
 - **A tela da VM dorme e o `screencapture -l` falha** com o mesmo "could not create image",
-  depois de alguns minutos parada. Um `caffeinate -d -t 3600 &` antes das fotos resolve; mate-o
-  no fim.
+  depois de alguns minutos parada. Um `caffeinate` resolve, mas não com `&` dentro de um
+  `vmpal_exec`: ele morre quando o comando termina. Rode o próprio `/usr/bin/caffeinate -d -t
+  7200` como um job do `vmpal_exec`, com `waitSeconds` 0 e `timeoutSeconds` maior que o `-t`, e
+  confira com `pgrep -l caffeinate`. Se a tela já dormiu, mova o mouse com o `vmpal_act`.
 - **O `vmpal_send_files` abre uma janela do Finder** na Mesa da VM, por cima do app. Feche com
   `osascript -e 'tell application "Finder" to close every window'` antes de fotografar.
 - **A VM tem as Command Line Tools**, que o rustc usa para ligar o executável. Instalar o Rust
