@@ -1,0 +1,11 @@
+{
+  "title": "Divisão que pode faltar",
+  "concept": "Option no lugar de null",
+  "kind": "write",
+  "summary": "Três funções com `Option<i32>`, sem `unwrap`:\n\n- `dividir(a, b)`: `Some(a / b)`, ou `None` quando `b` é zero, em vez de entrar em pânico.\n- `somar(a, b)`: a soma quando os dois existem; se faltar qualquer um, `None`.\n- `ou_zero(valor)`: o número, ou `0` se ele faltar.",
+  "hints": [
+    "`dividir` cabe num `if` como expressão: `if b == 0 { None } else { Some(a / b) }`.",
+    "Em `somar`, dá para fazer `match` sobre a tupla dos dois: `match (a, b) { (Some(x), Some(y)) => …, _ => None }`.",
+    "`ou_zero` é exatamente o que `unwrap_or(0)` faz."
+  ]
+}

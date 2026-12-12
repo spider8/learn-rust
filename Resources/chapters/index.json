@@ -63,5 +63,51 @@
       "placar",
       "sem-clone"
     ]
+  },
+  {
+    "id": "slices",
+    "title": "Slices",
+    "summary": "Uma referência para um trecho de texto ou de uma lista. &str, &[T], por que os intervalos contam bytes e por que um parâmetro que só lê texto pede &str.",
+    "exercises": [
+      "palavras",
+      "corte-no-acento",
+      "meio-da-lista",
+      "iniciais"
+    ]
+  },
+  {
+    "id": "structs",
+    "title": "Structs e métodos",
+    "summary": "Dados com nome que andam juntos. Criação, atualização com ..outra, structs de tupla, #[derive(Debug)] e métodos com &self, &mut self e self.",
+    "exercises": [
+      "retangulo",
+      "ponto-debug",
+      "resto-de-outro",
+      "conta"
+    ]
+  },
+  {
+    "id": "enums",
+    "title": "Enums e match",
+    "summary": "Um valor que é uma entre algumas formas, cada uma com seus dados. match que precisa cobrir tudo, Option no lugar de null, if let e let else.",
+    "exercises": [
+      "semaforo",
+      "faixa-etaria",
+      "formas",
+      "sinal-esquecido",
+      "dividir"
+    ]
+  },
+  {
+    "id": "colecoes",
+    "title": "Vec, String e HashMap",
+    "summary": "As coleções que crescem: ler e percorrer um Vec, o String por dentro em UTF-8, e o HashMap para achar um valor pela chave.",
+    "exercises": [
+      "get-ou-indice",
+      "media-mediana",
+      "contar-palavras",
+      "palindromo",
+      "sem-indice"
+    ]
   }
 ]

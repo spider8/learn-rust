@@ -1,0 +1,11 @@
+{
+  "title": "O meio da lista",
+  "concept": "&[T] e intervalos",
+  "kind": "write",
+  "summary": "Duas funções sobre slices de inteiros:\n\n- `soma(valores)`: a soma de todos os itens. Uma slice vazia soma zero.\n- `sem_as_pontas(valores)`: o trecho sem o primeiro e o último item. Com dois itens ou menos, não sobra nada: devolva uma slice vazia.\n\n`sem_as_pontas` devolve um pedaço da própria slice recebida, sem copiar.",
+  "hints": [
+    "`for v in valores { total += v; }` soma os itens, mesmo `v` sendo um `&i32`.",
+    "O meio vai do índice 1 até antes do último, `valores.len() - 1`: `&valores[1..valores.len() - 1]`.",
+    "Com menos de 3 itens, `valores.len() - 1` pode ser menor que 1, ou estourar com 0 itens. Trate esse caso antes, devolvendo `&valores[..0]`, uma slice vazia."
+  ]
+}

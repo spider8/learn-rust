@@ -17,8 +17,12 @@ public enum ErrorGlossary {
     public static var all: [Entry] { entries.values.sorted { $0.code < $1.code } }
 
     static let entries: [String: Entry] = Dictionary(uniqueKeysWithValues: [
+        Entry(code: "E0004", title: "match sem cobrir todos os casos",
+              text: "Um `match` precisa tratar todo valor possível. A mensagem lista o que ficou de fora: acrescente um braço para cada variante que falta, ou um `_ => …` se os casos restantes não importam. Prefira listar as variantes de um enum: quando surgir uma nova, o compilador avisa onde falta tratar."),
         Entry(code: "E0061", title: "Número errado de argumentos",
               text: "A função foi chamada com mais ou menos argumentos do que a assinatura pede. Rust não tem argumentos opcionais nem valores padrão: confira a declaração com `fn` e passe exatamente o que ela lista."),
+        Entry(code: "E0063", title: "Falta um campo da struct",
+              text: "Toda instância de uma struct precisa dar valor a todos os campos. Acrescente o campo que a mensagem cita, ou use `..outra` no fim para copiar os campos que faltam de outra instância."),
         Entry(code: "E0106", title: "Falta o tempo de vida",
               text: "Uma função devolve (ou uma struct guarda) uma referência, e o compilador não tem como saber de qual entrada ela vem. Anote com um tempo de vida (`fn f<'a>(x: &'a str) -> &'a str`) ou devolva um valor com dono, como `String`."),
         Entry(code: "E0277", title: "O tipo não implementa o trait pedido",

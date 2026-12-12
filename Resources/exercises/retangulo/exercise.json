@@ -1,0 +1,11 @@
+{
+  "title": "Retângulos",
+  "concept": "impl, &self e funções associadas",
+  "kind": "write",
+  "summary": "Complete o `impl Retangulo`:\n\n- `new(largura, altura)` e `quadrado(lado)`, as funções associadas que criam retângulos.\n- `area()` e `perimetro()`.\n- `cabe_dentro_de(outro)`: se este retângulo cabe dentro do outro. Vale girar 90 graus: uma porta de 200 por 80 cabe num espaço de 90 por 250 deitada. Do mesmo tamanho também cabe.",
+  "hints": [
+    "Em `new`, o atalho de campo resolve: `Self { largura, altura }`.",
+    "`quadrado` pode chamar `Self::new(lado, lado)`.",
+    "Em `cabe_dentro_de`, teste as duas posições: largura com largura e altura com altura, ou largura com altura e altura com largura. Cabe se uma das duas servir: `direto || deitado`."
+  ]
+}
