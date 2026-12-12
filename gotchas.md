@@ -43,11 +43,35 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
   teste. `ViewThatFits(in: .horizontal)` com as duas formas, e `fixedSize()` nas peças da forma
   lado a lado: sem ele, o `lineLimit(1)` da função trunca e a primeira forma sempre "cabe".
 
+- **`anchorPreference` num pai apaga a dos filhos para a mesma chave**, em vez de somar. A linha
+  do desenho de memória marcava o próprio retângulo e sumia com o do ponto de dentro: nenhuma
+  seta tinha começo, e nada avisava. Num pai, use `transformAnchorPreference`.
+- **Numa previsão, o programa não pode ficar num `VSplitView`**: ele divide a altura ao meio, e
+  nove linhas de código empurravam a explicação e a saída do rustc para baixo da dobra. O
+  programa não muda, então ganha a altura das suas linhas.
+- **`-test` grava o progresso num arquivo temporário**, por isso cada foto feita com ele começa
+  de zero exercícios resolvidos. Não é perda de progresso.
+
+## Conteúdo
+
+- **Conte bytes, não letras, antes de escrever um teste com acento.** `"céu".len()` é 4, e o
+  teste de "empate" com `"mar"` saiu errado na primeira versão.
+- **Um exercício cujo arquivo inicial não compila é Faça compilar**, mesmo que também peça
+  para escrever corpos. O teste `starterFails` exige isso.
+- **Diga o código do erro na abertura do bloco** (`rust,compile_fail,E0382`) sempre que o texto
+  citar o código: o teste confere com o rustc, e um exemplo que passou a dar outro erro não
+  passa despercebido.
+
 ## VM do VMPal
 
 - **Um aviso de outro app travado na VM faz o `screencapture -l` falhar** com "could not create
   image from window", mesmo com o id certo da janela. Feche os avisos (um "Parsers quit
   unexpectedly" de outra sessão, aqui) antes de fotografar.
+- **A tela da VM dorme e o `screencapture -l` falha** com o mesmo "could not create image",
+  depois de alguns minutos parada. Um `caffeinate -d -t 3600 &` antes das fotos resolve; mate-o
+  no fim.
+- **O `vmpal_send_files` abre uma janela do Finder** na Mesa da VM, por cima do app. Feche com
+  `osascript -e 'tell application "Finder" to close every window'` antes de fotografar.
 - **A VM tem as Command Line Tools**, que o rustc usa para ligar o executável. Instalar o Rust
   nela é só o `rustup` com `-y`. Antes de instalar, dá para fotografar o estado "Rust não
   encontrado" de verdade, sem `-toolchain missing`.

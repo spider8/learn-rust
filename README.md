@@ -20,8 +20,8 @@ e resolvendo exercícios corrigidos por testes, com o rustc da sua máquina.
 
 ## O que tem dentro
 
-- **3 capítulos**, por enquanto: *Olá, compilador*, *Variáveis e mutabilidade* e *Tipos, funções e expressões*. São 28 exemplos que rodam ali mesmo, incluindo os que não compilam de propósito.
-- **10 exercícios** com 46 testes. Há dois tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer, e **Implemente**, em que você escreve as funções até os testes passarem.
+- **6 capítulos**, por enquanto: de *Olá, compilador* até *Ownership* e *Referências e empréstimos*. São 52 exemplos que rodam ali mesmo, incluindo os que não compilam de propósito, e 6 desenhos da pilha e do heap.
+- **23 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 77 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone`.
 - **Rascunho:** um `main.rs` só seu, para testar ideias e ler os erros do compilador com calma.
 - **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 14) trazem uma explicação curta em português, além da mensagem original e do `rustc --explain` completo.
 
@@ -30,6 +30,10 @@ Todo o conteúdo está em português. Nada sai da sua máquina: o app chama o `r
 ## Capítulos
 
 Cada capítulo é uma leitura em serifa, numa coluna estreita. Os blocos de Rust têm **Executar**: o rustc compila e roda o exemplo e a saída aparece embaixo, com o tempo de compilação e de execução. Os exemplos que não compilam de propósito têm **Compilar** e mostram o erro, que é o assunto do parágrafo. Qualquer exemplo pode ser aberto no Rascunho.
+
+Nos capítulos de ownership, desenhos mostram a pilha e o heap a cada passo: os quadros de cada função, os ponteiros como setas, a variável que perdeu a posse riscada e o bloco já devolvido. Um ponteiro para memória liberada aparece tracejado em vermelho, que é o que o compilador impede.
+
+![Desenho da pilha e do heap: depois do push, a referência antiga aponta para memória liberada](docs/screenshots/memoria.png)
 
 ![Capítulo Variáveis e mutabilidade, com um exemplo rodado e outro com erro](docs/screenshots/capitulo.png)
 
@@ -53,6 +57,23 @@ As dicas abrem uma de cada vez. A solução fica a um clique, com confirmação,
 | 3 | Porcentagem arredondada | Implemente | `as`, divisão inteira e arredondamento |
 | 3 | Controle de volume | Implemente | `u8`, saturação e estouro |
 | 3 | Divisão com resto | Implemente | tuplas como retorno |
+| 4 | Número como condição | Preveja | o `if` só aceita `bool` |
+| 4 | O valor do loop | Preveja | `break` com valor |
+| 4 | Sequência de Collatz | Implemente | `while` e `if` como expressão |
+| 4 | Fibonacci com laço | Implemente | `for` com intervalo, sem recursão exponencial |
+| 5 | Cópia ou move | Preveja | tipos `Copy` e o `String` |
+| 5 | Tuplas que copiam e que movem | Preveja | `Copy` em tuplas |
+| 5 | A posse de volta | Faça compilar | move para a função e de volta, E0382 |
+| 5 | Medir e devolver | Implemente | devolver a posse numa tupla |
+| 6 | Emprestar para ler e para alterar | Faça compilar | `&` e `&mut` como parâmetros |
+| 6 | O empréstimo já acabou? | Preveja | o empréstimo dura até o último uso |
+| 6 | Olhar e mexer ao mesmo tempo | Faça compilar | E0502 |
+| 6 | Dois escritores | Faça compilar | E0499 |
+| 6 | Emprestar em vez de copiar | Refatore | trocar `clone` por referências |
+
+Num exercício **Preveja**, o programa é só leitura. Depois de responder, o app mostra se acertou, explica por quê e compila o programa de verdade, com a saída ou o erro do rustc ao lado da explicação. Num **Refatore**, as palavras proibidas (fora de comentários e textos entre aspas) recusam a resposta antes de compilar, com a linha de cada uma.
+
+![Exercício de previsão respondido errado, com a explicação e o erro E0382](docs/screenshots/previsao.png)
 
 ## Rascunho
 
@@ -90,11 +111,13 @@ O progresso (código de cada exercício, dicas abertas, capítulos lidos e o Ras
 swift test
 ```
 
-Os 19 testes, com o rustc instalado, conferem que:
+Os 22 testes, com o rustc instalado, conferem que:
 
-- a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila);
-- 15 respostas erradas plausíveis falham em pelo menos um teste;
-- cada exemplo dos capítulos faz o que o texto diz: compila e roda sem avisos, não compila, entra em pânico ou avisa, conforme a marca do bloco;
+- a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila; nos **Refatore** ele usa a palavra proibida);
+- 25 respostas erradas plausíveis falham em pelo menos um teste ou são recusadas;
+- a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo erro, a mesma saída ou o mesmo pânico;
+- cada exemplo dos capítulos faz o que o texto diz: compila e roda sem avisos, não compila (com o código de erro que o texto cita), entra em pânico ou avisa, conforme a marca do bloco;
+- todo desenho de memória dos capítulos se lê sem erro;
 - um laço infinito é interrompido, tanto num programa quanto num teste;
 - erros, pânicos, `assert_eq!` e o que o teste imprimiu são lidos da saída do rustc.
 
@@ -104,7 +127,7 @@ Sem o rustc, os testes que dependem dele são pulados.
 
 | Atalho | Ação |
 | --- | --- |
-| ⌘↩ | Testar o exercício, ou executar o Rascunho |
+| ⌘↩ | Testar o exercício (ou responder, num **Preveja**), ou executar o Rascunho |
 | ⌘[ e ⌘] | Exercício anterior e próximo |
 | ⌥⌘0 | Mostrar ou esconder o painel |
 | ⌘+, ⌘− e ⌘0 | Aumentar, diminuir e voltar o tamanho do texto |
@@ -118,6 +141,7 @@ Sources/RustCore/      núcleo sem interface: acha o rustc, compila, roda e lê 
   Diagnostic.swift       os erros e avisos do --error-format=json
   ErrorGlossary.swift    explicações em português dos erros mais comuns
   Course.swift           capítulos e exercícios lidos de Resources/
+  MemoryDiagram.swift    o formato dos desenhos de pilha e heap
   Highlighter.swift      destaque de sintaxe de Rust
 Sources/LearnRust/     o app em SwiftUI
 Resources/chapters/    os capítulos em Markdown e o índice
@@ -126,7 +150,16 @@ Tests/RustCoreTests/   testes do núcleo e respostas erradas de cada exercício
 Icon/                  o ícone em camadas (Icon Composer) e o script que o compila
 ```
 
-Os blocos de código dos capítulos seguem as marcas do mdBook: `rust` roda, `rust,compile_fail` não compila de propósito, `rust,should_panic` entra em pânico, `rust,ignore` só aparece. Há uma marca a mais, `rust,aviso`, para os exemplos que existem para mostrar um aviso do compilador.
+Os blocos de código dos capítulos seguem as marcas do mdBook: `rust` roda, `rust,compile_fail` não compila de propósito, `rust,should_panic` entra em pânico, `rust,ignore` só aparece. Há uma marca a mais, `rust,aviso`, para os exemplos que existem para mostrar um aviso do compilador, e o código do erro esperado pode vir junto: `rust,compile_fail,E0382`.
+
+Um bloco ` ```memoria ` vira desenho. Uma linha sem recuo abre um quadro da pilha (o nome da função) ou o `heap`; as linhas recuadas são `nome: valor`, onde o valor é um texto, `movido` ou `-> alvo nota`, e o alvo é um bloco do heap ou `quadro.variável`. No heap, `id: [c é l u l a s]` ou `id: liberado`. Uma linha `--- título` começa um novo passo.
+
+```
+main
+  nome: -> a  len 6, cap 6
+heap
+  a: [F e r r i s]
+```
 
 ## Licença
 
