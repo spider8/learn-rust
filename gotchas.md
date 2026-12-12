@@ -37,6 +37,11 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
 - **As respostas erradas são arquivos `.rs` dentro de `Tests/`.** Sem
   `exclude: ["WrongAnswers"]` no alvo de testes, o SwiftPM avisa de arquivos sem destino a
   cada build.
+- **`swift test` compila também o alvo do app.** Uma mudança no `RustCore` que quebra a
+  interface (um parâmetro novo de idioma, por exemplo) impede de rodar qualquer teste até o
+  app compilar de novo.
+- **`swift test` leva uns 75 s** com os dois idiomas (eram metade): cada solução, código
+  inicial, resposta errada e previsão é compilada pelo rustc uma vez por idioma.
 
 ## Interface
 
@@ -89,6 +94,40 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
   citar o código: o teste confere com o rustc, e um exemplo que passou a dar outro erro não
   passa despercebido.
 
+## Dois idiomas
+
+- **O curso existe duas vezes, com os mesmos ids** (`Resources/en` e `Resources/pt`). Um
+  capítulo, exemplo, teste, dica ou resposta de previsão a mais num só dos lados quebra o
+  `LanguageTests`. Mudou um, mude o outro no mesmo commit; as marcas dos blocos
+  (`rust,compile_fail,E0382`, `memoria`) são as mesmas nos dois.
+- **O arquivo do aluno pode ter outro nome em inglês.** `exercise.json` aceita `"file"`
+  (`oven_time.rs` para o id `forno`), e o módulo de testes é `tests` em inglês e `testes` em
+  português (`Exercise.testModule`). Os nomes dos testes mudam com o idioma; o corretor lê o nome
+  de cada um do próprio arquivo, então nada no Swift pode citar um nome de teste fixo.
+- **Uma previsão que imprime prosa tem saída esperada diferente em cada idioma**, e o teste
+  `answerMatchesTheCompiler` roda o rustc nas duas versões. Traduzir o texto do `println!` sem
+  traduzir o `expect` reprova o teste, que é o que se quer.
+- **As respostas erradas ficam em `WrongAnswers/<idioma>/<id>/`, com os mesmos nomes de arquivo
+  nos dois lados**; o teste confere o espelho.
+- **O detector de sobras de idioma tem falsos positivos conhecidos**: `from` em português (é o
+  nome da trait `From`) e palavras inglesas entre crases duplas ou em itálico de citação de
+  mensagem do rustc. Ele ignora código e citações; se acusar uma palavra legítima, ajuste a lista
+  de exceções em vez de reescrever a frase.
+- **O rustc muda a redação das mensagens entre versões.** A 1.100 escreve *end byte index 2 is
+  not a char boundary* e *borrow of moved value*; citações antigas no texto ficaram erradas. O
+  texto cita a mensagem em inglês nos dois idiomas, porque é o que o aluno vê.
+- **Trocar de idioma troca o arquivo de progresso** (`progresso.json` em português, o nome de
+  sempre; `progress-en.json` em inglês). `ProgressStore.switchFile` grava na hora o que estava
+  pendente no arquivo antigo antes de ler o novo: sem isso, o salvamento adiado de meio segundo
+  escrevia o progresso de um idioma no arquivo do outro.
+- **`-lang en|pt` vale só para aquela execução** (vem do domínio de argumentos do
+  `UserDefaults`); a escolha do menu fica em `appLanguage`. Com `-test`, nada é gravado.
+- **Os menus do sistema (Edit, Window, Help da Apple) seguem o idioma do macOS**, não o do app:
+  só os menus que o app declara trocam na hora.
+- **Na janela mínima, os títulos em inglês são mais longos**: o conceito ao lado do título do
+  exercício virava "c…". Agora ele some quando não cabe inteiro (`ViewThatFits`). Confira a
+  janela mínima em inglês depois de mexer em cabeçalhos.
+
 ## VM do VMPal
 
 - **Um aviso de outro app travado na VM faz o `screencapture -l` falhar** com "could not create
@@ -104,3 +143,8 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
 - **A VM tem as Command Line Tools**, que o rustc usa para ligar o executável. Instalar o Rust
   nela é só o `rustup` com `-y`. Antes de instalar, dá para fotografar o estado "Rust não
   encontrado" de verdade, sem `-toolchain missing`.
+- **A VM é compartilhada entre sessões.** Use uma pasta própria (`~/polimento/learn-rust/`) e o
+  `~/polimento/winid` que já está lá. O progresso em português da VM tem um exercício resolvido
+  de sessões antigas; as fotos em português mostram "1 de 67".
+- **`-test` abre com progresso vazio**, então uma foto de exercício com `-test starter` mostra
+  "0 de 67" na barra lateral mesmo quando o progresso salvo tem exercícios resolvidos.
