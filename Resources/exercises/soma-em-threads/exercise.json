@@ -1,0 +1,11 @@
+{
+  "title": "Dividir o trabalho",
+  "concept": "spawn, join e Arc<Mutex<T>>",
+  "kind": "write",
+  "summary": "Duas funções com threads:\n\n- `soma_em_partes(numeros, partes)`: divide a lista em até `partes` pedaços, soma cada um numa thread própria e junta os resultados;\n- `contar_juntos(threads, vezes)`: cria `threads` threads, e cada uma soma um num contador compartilhado `vezes` vezes. O resultado é o total.",
+  "hints": [
+    "`numeros.chunks(tamanho)` dá os pedaços. O tamanho que divide em até `partes` pedaços é `numeros.len().div_ceil(partes)`, que não pode ser zero: use `.max(1)`.",
+    "Cada thread precisa da posse do seu pedaço: `let pedaco = pedaco.to_vec();` e `thread::spawn(move || pedaco.iter().sum::<i64>())`. Guarde os `JoinHandle` num `Vec` e some os `join().unwrap()`.",
+    "Para contar, `Arc::new(Mutex::new(0))`, um `Arc::clone` por thread e `*contador.lock().unwrap() += 1` dentro dela. Espere todas com `join` antes de ler o total."
+  ]
+}

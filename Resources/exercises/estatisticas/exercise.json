@@ -1,0 +1,11 @@
+{
+  "title": "Notas da turma",
+  "concept": "filter, map, count, sum e collect",
+  "kind": "write",
+  "summary": "Três funções sobre uma turma, de preferência com iteradores em vez de laços:\n\n- `total_aprovados`: quantas notas são **6 ou mais**;\n- `media_dos_aprovados`: a média só dessas notas, ou `None` se não houver nenhuma;\n- `nomes_com_inicial`: os nomes que começam com a letra dada, sem diferenciar maiúsculas, em **maiúsculas** e na ordem original.",
+  "hints": [
+    "`notas.iter().filter(|n| **n >= 6.0).count()` conta os aprovados. O `**` é porque o `filter` recebe uma referência para a referência que o `iter` entrega.",
+    "Para a média, junte os aprovados num `Vec<f64>` com `.copied().filter(…).collect()`, trate o vazio e divida a soma pela quantidade.",
+    "Em `nomes_com_inicial`, `nome.to_lowercase().starts_with(letra.to_ascii_lowercase())` compara sem maiúsculas, e `.map(|nome| nome.to_uppercase()).collect()` monta o `Vec<String>`."
+  ]
+}

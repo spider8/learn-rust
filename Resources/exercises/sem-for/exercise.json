@@ -1,0 +1,25 @@
+{
+  "title": "Sem laços",
+  "concept": "map, filter, collect e all no lugar do for",
+  "kind": "refactor",
+  "summary": "As três funções funcionam, cada uma com um `for` e variáveis de apoio. Reescreva cada uma como um encadeamento de iteradores, **sem laços**: nem `for`, nem `while`, nem `loop`.",
+  "forbidden": [
+    {
+      "word": "for",
+      "reason": "escreva cada função como um encadeamento de iteradores, terminando num consumidor."
+    },
+    {
+      "word": "while",
+      "reason": "trocar o `for` por outro laço não muda nada: use um encadeamento de iteradores."
+    },
+    {
+      "word": "loop",
+      "reason": "trocar o `for` por outro laço não muda nada: use um encadeamento de iteradores."
+    }
+  ],
+  "hints": [
+    "`valores.iter().map(|v| v * v).sum()` é a primeira inteira.",
+    "Para a segunda, `split_whitespace().filter(…).collect()`; o tipo de retorno já diz ao `collect` que é um `Vec<&str>`.",
+    "A terceira é exatamente o que `all` faz: `valores.iter().all(|v| *v > 0)`."
+  ]
+}

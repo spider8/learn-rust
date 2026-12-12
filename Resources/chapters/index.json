@@ -142,5 +142,40 @@
       "ponto-na-tela",
       "converter-erro"
     ]
+  },
+  {
+    "id": "lifetimes",
+    "title": "Lifetimes",
+    "summary": "Quanto tempo uma referência vale. Anotar 'a numa função que devolve referência, ligar só o necessário, as regras de elisão, structs com referência e o 'static.",
+    "exercises": [
+      "mais-longo",
+      "escopo-curto",
+      "antes-do-separador",
+      "frase"
+    ]
+  },
+  {
+    "id": "closures-iteradores",
+    "title": "Closures e iteradores",
+    "summary": "Funções escritas no lugar que capturam o ambiente, Fn, FnMut e FnOnce, e iteradores: next, adaptadores, consumidores e por que nada roda antes de alguém pedir.",
+    "exercises": [
+      "closures-que-contam",
+      "preguicoso",
+      "estatisticas",
+      "contagem-regressiva",
+      "sem-for"
+    ]
+  },
+  {
+    "id": "ponteiros-concorrencia",
+    "title": "Smart pointers e threads",
+    "summary": "Box para tipos recursivos, Drop, Rc para vários donos, RefCell para a regra conferida ao rodar, e threads com move, canais e Arc<Mutex<T>>.",
+    "exercises": [
+      "pasta-infinita",
+      "lista-ligada",
+      "donos-do-rc",
+      "mover-para-thread",
+      "soma-em-threads"
+    ]
   }
 ]
