@@ -117,7 +117,9 @@ private struct StepView: View {
         .font(.system(size: mono, design: .monospaced))
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .anchorPreference(key: Anchors.self, value: .bounds) { ["dst:\(frame.name).\(slot.name)": $0] }
+        // transform, e não anchorPreference: este soma ao ponto de dentro da linha; o outro
+        // substituiria o valor dos filhos, e a seta perderia o começo.
+        .transformAnchorPreference(key: Anchors.self, value: .bounds) { $0["dst:\(frame.name).\(slot.name)"] = $1 }
     }
 
     // MARK: Heap
@@ -173,7 +175,8 @@ private struct StepView: View {
     }
 
     /// Do ponto ao alvo. No heap, a seta chega pela esquerda do bloco; na pilha, ela sai pela
-    /// direita do quadro, faz a volta e chega pela direita da linha apontada.
+    /// direita do quadro, faz a volta e chega pela direita da linha apontada, na metade de baixo:
+    /// no meio ela cairia no ponto de onde a seta da própria linha sai.
     private func arrow(from a: CGRect, to b: CGRect, toStack: Bool) -> Path {
         let start = CGPoint(x: a.midX, y: a.midY)
         var path = Path()
@@ -181,17 +184,18 @@ private struct StepView: View {
         let end: CGPoint
         let head: CGFloat
         if toStack {
-            end = CGPoint(x: b.maxX + 2, y: b.midY)
+            end = CGPoint(x: b.maxX + 2, y: b.midY + b.height * 0.3)
             let bulge = max(start.x, end.x) + 34
             path.addCurve(to: end, control1: CGPoint(x: bulge, y: start.y), control2: CGPoint(x: bulge, y: end.y))
-            head = 1
+            head = -1
         } else {
             end = CGPoint(x: b.minX - 2, y: b.midY)
             let dx = max(24, (end.x - start.x) / 2)
             path.addCurve(to: end, control1: CGPoint(x: start.x + dx, y: start.y), control2: CGPoint(x: end.x - dx, y: end.y))
-            head = -1
+            head = 1
         }
-        // A ponta: duas linhas curtas abrindo para trás de onde a seta chega.
+        // A ponta: duas linhas curtas abrindo para trás de onde a seta chega. head é o sentido em
+        // que a seta anda ao chegar: 1 para a direita (heap), -1 para a esquerda (pilha).
         let size: CGFloat = 6
         path.move(to: CGPoint(x: end.x - head * size, y: end.y - size * 0.7))
         path.addLine(to: end)
