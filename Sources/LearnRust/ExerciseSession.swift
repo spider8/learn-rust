@@ -76,7 +76,7 @@ final class ExerciseSession {
             return count == 1 ? "O arquivo não compila: 1 erro." : "O arquivo não compila: \(count) erros."
         }
         if let violations {
-            let words = Set(violations.map(\.word)).sorted().map { "`\($0)`" }.joined(separator: " e ")
+            let words = Set(violations.map(\.word)).sorted().joined(separator: " e ")
             return "O código usa \(words), que este exercício proíbe."
         }
         if failure != nil { return "Os testes não rodaram." }

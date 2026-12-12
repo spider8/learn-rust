@@ -8,20 +8,23 @@ struct ExerciseView: View {
     @Environment(AppModel.self) private var app
     @Bindable var session: ExerciseSession
     @State private var revealLine: LineReveal?
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
             Divider().overlay(Theme.hairline)
             if session.exercise.kind == .predict {
-                VSplitView {
-                    // O programa não muda: o que se edita aqui é a aposta, no painel de baixo.
+                // O programa não muda, então ocupa só a altura das suas linhas: o espaço que sobra
+                // vai para as respostas, a explicação e a saída do rustc.
+                VStack(spacing: 0) {
                     CodeEditor(text: .constant(session.exercise.starter), marks: predictionMarks,
                                revealLine: revealLine, editable: false) { session.runTests() }
-                        .frame(minHeight: 140, idealHeight: 300)
+                        .frame(height: programHeight)
                         .background(Theme.panel)
+                    Divider()
                     PredictPanel(session: session) { revealLine = LineReveal(line: $0) }
-                        .frame(minHeight: 240, idealHeight: 400)
+                        .frame(maxHeight: .infinity)
                 }
             } else {
                 VSplitView {
@@ -59,6 +62,11 @@ struct ExerciseView: View {
         .sheet(isPresented: $session.showingSolution) {
             SolutionSheet(session: session)
         }
+    }
+
+    private var programHeight: CGFloat {
+        let lines = session.exercise.starter.split(separator: "\n", omittingEmptySubsequences: false).count
+        return min(CGFloat(lines) * 13 * scale * 1.25 + 24, 320)
     }
 
     /// Depois da resposta, os erros do rustc marcados no programa.
