@@ -13,7 +13,8 @@ public struct Chapter: Identifiable, Hashable, Sendable {
     public let exercises: [Exercise]
 }
 
-/// Um exercício: um arquivo Rust para o aluno completar até os testes passarem.
+/// Um exercício: um arquivo Rust para o aluno completar até os testes passarem, ou, nos de
+/// previsão, um programa pronto sobre o qual ele aposta antes de compilar.
 public struct Exercise: Identifiable, Hashable, Sendable {
     /// O nome da pasta, que também nomeia o arquivo do aluno: `variaveis1` → `variaveis1.rs`.
     public let id: String
@@ -26,22 +27,107 @@ public struct Exercise: Identifiable, Hashable, Sendable {
     public let hints: [String]
     public let starter: String
     public let solution: String
-    /// O módulo de testes: começa com `use super::*;` e tem um `#[test]` por caso.
+    /// O módulo de testes: começa com `use super::*;` e tem um `#[test]` por caso. Vazio nos
+    /// de previsão.
     public let tests: String
     public let testCases: [TestCase]
+    /// Palavras que o código do aluno não pode usar, como `clone` num exercício de refatorar.
+    public let forbidden: [Forbidden]
+    /// Só nos de previsão.
+    public let prediction: Prediction?
 
     public enum Kind: String, Sendable, Decodable {
         /// O código não compila; o aluno conserta.
         case fix
         /// O aluno escreve o corpo das funções.
         case write
+        /// O aluno lê um programa e diz o que o compilador vai fazer com ele.
+        case predict
+        /// O código compila de um jeito que o exercício proíbe (cópias, por exemplo); o aluno
+        /// reescreve sem ele, e os testes continuam passando.
+        case refactor
 
         public var label: String {
             switch self {
             case .fix: "Faça compilar"
             case .write: "Implemente"
+            case .predict: "Preveja"
+            case .refactor: "Refatore"
             }
         }
+    }
+
+    /// Uma palavra proibida no código do aluno. Comentários e textos entre aspas não contam.
+    public struct Forbidden: Hashable, Sendable, Decodable {
+        /// Um identificador inteiro: `clone` pega `.clone()` e `Clone::clone`, mas não `clonar`.
+        public let word: String
+        /// Por que não pode, numa frase.
+        public let reason: String
+    }
+
+    /// Onde o código do aluno usou uma palavra proibida.
+    public struct Violation: Hashable, Sendable {
+        public let word: String
+        public let reason: String
+        public let line: Int
+    }
+
+    /// Um programa, as respostas possíveis e o que o rustc faz com ele de verdade.
+    public struct Prediction: Hashable, Sendable, Decodable {
+        public let options: [Option]
+        /// O `id` da opção certa.
+        public let answer: String
+        /// Conferido nos testes do pacote contra o rustc, para a resposta nunca mentir.
+        public let expect: Expectation
+        /// Markdown, mostrado depois da resposta.
+        public let explanation: String
+
+        public struct Option: Hashable, Sendable, Decodable, Identifiable {
+            public let id: String
+            public let label: String
+        }
+
+        /// Um dos três: não compila com esse erro, compila e imprime isso, ou compila e entra
+        /// em pânico.
+        public struct Expectation: Hashable, Sendable, Decodable {
+            public let error: String?
+            public let output: String?
+            public let panics: Bool?
+        }
+
+        public var correctOption: Option? { options.first { $0.id == answer } }
+    }
+
+    /// As palavras proibidas que aparecem no código, fora de comentários e textos.
+    public func violations(in code: String) -> [Violation] {
+        guard !forbidden.isEmpty else { return [] }
+        // Comentários e strings viram espaços, mantendo as quebras de linha no lugar.
+        var units = Array(code.utf16)
+        for span in Highlighter.rust(code) where span.kind == .comment || span.kind == .string {
+            for i in span.range.location..<min(units.count, span.range.location + span.range.length) where units[i] != 0x0A {
+                units[i] = 0x20
+            }
+        }
+        let cleaned = String(decoding: units, as: UTF16.self)
+        var out: [Violation] = []
+        for (n, line) in cleaned.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+            for rule in forbidden where Self.containsWord(rule.word, in: line) {
+                out.append(Violation(word: rule.word, reason: rule.reason, line: n + 1))
+            }
+        }
+        return out
+    }
+
+    static func containsWord(_ word: String, in line: Substring) -> Bool {
+        var rest = line[...]
+        while let r = rest.range(of: word) {
+            let before = r.lowerBound == line.startIndex ? nil : line[line.index(before: r.lowerBound)]
+            let after = r.upperBound == line.endIndex ? nil : line[r.upperBound]
+            func isIdent(_ c: Character?) -> Bool { c.map { $0.isLetter || $0.isNumber || $0 == "_" } ?? false }
+            if !isIdent(before), !isIdent(after) { return true }
+            rest = line[r.upperBound...]
+        }
+        return false
     }
 
     public var fileName: String { id + ".rs" }
@@ -126,9 +212,14 @@ public struct Course: Sendable {
             try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
         }
         let meta = try JSONDecoder().decode(ExerciseMeta.self, from: Data(contentsOf: dir.appendingPathComponent("exercise.json")))
-        let tests = try read("tests.rs")
+        // Um exercício de previsão é só o programa: sem testes nem solução.
+        let predicts = meta.kind == .predict
+        if predicts {
+            guard let prediction = meta.prediction, prediction.correctOption != nil else { throw LoadError.badPrediction(id) }
+        }
+        let tests = predicts ? "" : try read("tests.rs")
         let cases = TestCase.parse(tests)
-        guard !cases.isEmpty else { throw LoadError.noTests(id) }
+        guard predicts || !cases.isEmpty else { throw LoadError.noTests(id) }
         return Exercise(
             id: id,
             chapter: chapter,
@@ -138,14 +229,18 @@ public struct Course: Sendable {
             summary: meta.summary,
             hints: meta.hints,
             starter: try read("starter.rs"),
-            solution: try read("solution.rs"),
+            solution: predicts ? "" : try read("solution.rs"),
             tests: tests,
-            testCases: cases
+            testCases: cases,
+            forbidden: meta.forbidden ?? [],
+            prediction: predicts ? meta.prediction : nil
         )
     }
 
     public enum LoadError: Error {
         case noTests(String)
+        /// Previsão sem opções, ou com a resposta fora delas.
+        case badPrediction(String)
     }
 
     private struct ChapterEntry: Decodable {
@@ -161,6 +256,8 @@ public struct Course: Sendable {
         let kind: Exercise.Kind
         let summary: String
         let hints: [String]
+        let forbidden: [Exercise.Forbidden]?
+        let prediction: Exercise.Prediction?
     }
 
     /// `Contents/Resources` no app montado; a pasta `Resources` do pacote nos testes e no

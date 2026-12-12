@@ -10,6 +10,8 @@ struct ExerciseProgress: Codable, Equatable {
     var total = 0
     var hintsShown = 0
     var sawSolution = false
+    /// Nos exercícios de previsão, o `id` da opção respondida.
+    var prediction: String?
 
     init() {}
 
@@ -21,6 +23,7 @@ struct ExerciseProgress: Codable, Equatable {
         total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
         hintsShown = try c.decodeIfPresent(Int.self, forKey: .hintsShown) ?? 0
         sawSolution = try c.decodeIfPresent(Bool.self, forKey: .sawSolution) ?? false
+        prediction = try c.decodeIfPresent(String.self, forKey: .prediction)
     }
 }
 

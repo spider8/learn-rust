@@ -113,13 +113,19 @@ final class AppModel {
     }
 
     /// `-test starter`, `-test solution` ou `-test <arquivo.rs>`: num exercício, roda os testes com
-    /// aquele código; no Rascunho, executa o que estiver no editor. Serve para conferir as telas
+    /// aquele código (numa previsão, responde); no Rascunho, executa o que estiver no editor. Serve para conferir as telas
     /// de resultado sem clicar.
     private func runAtLaunch(_ what: String) {
         switch route {
         case .exercise:
             guard let exercise = currentExercise else { return }
             let session = session(exercise)
+            // Numa previsão, `solution` responde a opção certa e `starter`, a primeira errada.
+            if let prediction = exercise.prediction {
+                session.choice = what == "solution" ? prediction.answer : prediction.options.first { $0.id != prediction.answer }?.id
+                session.answer()
+                return
+            }
             switch what {
             case "starter": session.code = exercise.starter
             case "solution": session.loadSolution()

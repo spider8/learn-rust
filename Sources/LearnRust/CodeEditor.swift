@@ -59,6 +59,8 @@ struct CodeEditor: NSViewRepresentable {
     var marks: [LineMark] = []
     var revealLine: LineReveal?
     var fontSize: CGFloat = 13
+    /// Falso para mostrar um programa que só se lê, como nos exercícios de previsão.
+    var editable = true
     var onRun: (() -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -101,6 +103,7 @@ struct CodeEditor: NSViewRepresentable {
         editor.isGrammarCheckingEnabled = false
         editor.smartInsertDeleteEnabled = false
         editor.allowsUndo = true
+        editor.isEditable = editable
         editor.usesFindBar = true
         editor.isIncrementalSearchingEnabled = true
         editor.textContainerInset = NSSize(width: 6, height: 10)

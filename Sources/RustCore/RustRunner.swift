@@ -31,6 +31,8 @@ public struct TestResult: Sendable, Hashable {
 public enum SuiteOutcome: Sendable {
     case ran([TestResult], warnings: [Diagnostic])
     case compileFailed([Diagnostic])
+    /// O código usa o que o exercício proíbe; nem chega ao compilador.
+    case rejected([Exercise.Violation])
     /// O app não conseguiu rodar (sem compilador, disco cheio): não é culpa do código do aluno.
     case failed(String)
 }
@@ -75,6 +77,8 @@ public actor RustRunner {
     /// Compila o arquivo do aluno com o módulo de testes e roda cada teste num processo próprio,
     /// para um laço sem fim num teste não levar os outros junto.
     public func test(_ exercise: Exercise, code: String) async -> SuiteOutcome {
+        let violations = exercise.violations(in: code)
+        if !violations.isEmpty { return .rejected(violations) }
         let dir: URL
         do { dir = try makeWorkDirectory() } catch { return .failed("Não deu para criar a pasta temporária: \(error.localizedDescription)") }
         defer { try? FileManager.default.removeItem(at: dir) }

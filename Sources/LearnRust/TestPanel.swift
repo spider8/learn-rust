@@ -11,7 +11,27 @@ struct TestPanel: View {
         VStack(spacing: 0) {
             RunSummary(session: session)
             Divider().overlay(Theme.hairline)
-            if let errors = session.compileErrors {
+            if let violations = session.violations {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("O arquivo nem foi compilado: este exercício pede para chegar ao mesmo resultado sem o que está abaixo. Comentários e textos entre aspas não contam.")
+                            .font(.callout)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        ForEach(violations, id: \.self) { violation in
+                            Notice(symbol: "nosign", color: Theme.fail, title: "A linha \(violation.line) usa \(violation.word)") {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    MarkdownText(text: violation.reason, size: 13)
+                                    Button("Ir para a linha \(violation.line)") { onReveal(violation.line) }
+                                        .buttonStyle(.link)
+                                        .font(.callout)
+                                }
+                            }
+                        }
+                    }
+                    .padding(14)
+                }
+            } else if let errors = session.compileErrors {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("O compilador recusou o arquivo, e os testes não rodaram. Comece pelo primeiro erro: os seguintes costumam ser consequência dele.")
@@ -114,7 +134,7 @@ private struct RunSummary: View {
             .accessibilityElement(children: .combine)
         } else if let text = session.resultText {
             HStack(spacing: 8) {
-                if !session.compiles || session.failure != nil {
+                if !session.compiles || session.violations != nil || session.failure != nil {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
                 } else {
                     ProgressView(value: Double(session.passedCount), total: Double(max(session.total, 1)))

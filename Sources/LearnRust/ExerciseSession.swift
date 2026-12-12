@@ -23,6 +23,8 @@ final class ExerciseSession {
     private(set) var warnings: [Diagnostic] = []
     /// Os erros e avisos de uma rodada que não compilou.
     private(set) var compileErrors: [Diagnostic]?
+    /// As palavras proibidas que o código usou, numa rodada recusada antes de compilar.
+    private(set) var violations: [Exercise.Violation]?
     /// Falha do app, e não do código do aluno.
     private(set) var failure: String?
     private(set) var running = false
@@ -45,6 +47,7 @@ final class ExerciseSession {
         self.exercise = exercise
         self.app = app
         code = app.progress.progress(exercise.id).code ?? exercise.starter
+        choice = app.progress.progress(exercise.id).prediction
     }
 
     /// Para tudo o que ainda poderia gravar no progresso depois de ele ser zerado.
@@ -58,7 +61,7 @@ final class ExerciseSession {
     var passedCount: Int { results.filter(\.passed).count }
     var compiles: Bool { compileErrors == nil }
     var allPassed: Bool {
-        finishedOnce && !running && compiles && failure == nil && total > 0 && passedCount == total
+        finishedOnce && !running && compiles && violations == nil && failure == nil && total > 0 && passedCount == total
     }
 
     func result(_ index: Int) -> TestResult? {
@@ -71,6 +74,10 @@ final class ExerciseSession {
         if let errors = compileErrors {
             let count = errors.filter { $0.level == .error }.count
             return count == 1 ? "O arquivo não compila: 1 erro." : "O arquivo não compila: \(count) erros."
+        }
+        if let violations {
+            let words = Set(violations.map(\.word)).sorted().map { "`\($0)`" }.joined(separator: " e ")
+            return "O código usa \(words), que este exercício proíbe."
         }
         if failure != nil { return "Os testes não rodaram." }
         if allPassed { return total == 1 ? "O teste passou." : "Todos os \(total) testes passaram." }
@@ -139,6 +146,7 @@ final class ExerciseSession {
     }
 
     func runTests() {
+        if exercise.kind == .predict { return answer() }
         autoRun?.cancel()
         guard let runner = app.runner else { return }
         let code = self.code
@@ -158,6 +166,7 @@ final class ExerciseSession {
         running = false
         finishedOnce = true
         compileErrors = nil
+        violations = nil
         failure = nil
         warnings = []
         switch outcome {
@@ -167,6 +176,9 @@ final class ExerciseSession {
         case .compileFailed(let diagnostics):
             results = []
             compileErrors = diagnostics
+        case .rejected(let found):
+            results = []
+            violations = found
         case .failed(let message):
             results = []
             failure = message
@@ -201,6 +213,9 @@ final class ExerciseSession {
     var marks: [LineMark] {
         guard let tested = testedCode, Self.lineCount(tested) == Self.lineCount(code) else { return [] }
         let file = exercise.fileName
+        if let violations {
+            return violations.map { LineMark(line: $0.line, message: $0.reason, severity: .error) }
+        }
         if let errors = compileErrors {
             return errors.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: d.level == .error ? .error : .warning) } }
         }
@@ -212,4 +227,48 @@ final class ExerciseSession {
     }
 
     private static func lineCount(_ text: String) -> Int { text.reduce(1) { $1 == "\n" ? $0 + 1 : $0 } }
+
+    // MARK: Previsão
+
+    /// A opção marcada; depois de responder, a resposta dada.
+    var choice: String?
+    /// O que o rustc fez com o programa, mostrado depois da resposta.
+    private(set) var revealed: RunOutcome?
+    private(set) var revealing = false
+
+    /// A resposta gravada, se o aluno já respondeu.
+    var answered: String? { progress.prediction }
+    var answeredRight: Bool { answered != nil && answered == exercise.prediction?.answer }
+
+    func answer() {
+        guard let choice, answered == nil, let prediction = exercise.prediction else { return }
+        app.progress.update(exercise.id) {
+            $0.prediction = choice
+            $0.solved = $0.solved || choice == prediction.answer
+        }
+        reveal()
+    }
+
+    /// Compila e roda o programa de verdade. Ao reabrir um exercício já respondido, roda de
+    /// novo em vez de guardar a saída no progresso.
+    func reveal() {
+        guard let runner = app.runner, revealed == nil, !revealing else { return }
+        revealing = true
+        let exercise = self.exercise
+        runTask = Task {
+            let outcome = await runner.run(exercise.starter, fileName: exercise.fileName)
+            guard !Task.isCancelled else { return }
+            revealing = false
+            revealed = outcome
+        }
+    }
+
+    /// Apaga a resposta, mas não o "resolvido" de quem já acertou uma vez.
+    func answerAgain() {
+        runTask?.cancel()
+        revealing = false
+        revealed = nil
+        choice = nil
+        app.progress.update(exercise.id) { $0.prediction = nil }
+    }
 }

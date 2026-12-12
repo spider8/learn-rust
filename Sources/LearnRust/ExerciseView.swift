@@ -13,18 +13,30 @@ struct ExerciseView: View {
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
             Divider().overlay(Theme.hairline)
-            VSplitView {
-                CodeEditor(text: $session.code, marks: session.marks, revealLine: revealLine) { session.runTests() }
-                    .frame(minHeight: 160, idealHeight: 380)
-                    .background(Theme.panel)
-                Group {
-                    if app.toolchainState == .missing {
-                        ToolchainMissing()
-                    } else {
-                        TestPanel(session: session) { revealLine = LineReveal(line: $0) }
-                    }
+            if session.exercise.kind == .predict {
+                VSplitView {
+                    // O programa não muda: o que se edita aqui é a aposta, no painel de baixo.
+                    CodeEditor(text: .constant(session.exercise.starter), marks: predictionMarks,
+                               revealLine: revealLine, editable: false) { session.runTests() }
+                        .frame(minHeight: 140, idealHeight: 300)
+                        .background(Theme.panel)
+                    PredictPanel(session: session) { revealLine = LineReveal(line: $0) }
+                        .frame(minHeight: 240, idealHeight: 400)
                 }
-                .frame(minHeight: 220, idealHeight: 320)
+            } else {
+                VSplitView {
+                    CodeEditor(text: $session.code, marks: session.marks, revealLine: revealLine) { session.runTests() }
+                        .frame(minHeight: 160, idealHeight: 380)
+                        .background(Theme.panel)
+                    Group {
+                        if app.toolchainState == .missing {
+                            ToolchainMissing()
+                        } else {
+                            TestPanel(session: session) { revealLine = LineReveal(line: $0) }
+                        }
+                    }
+                    .frame(minHeight: 220, idealHeight: 320)
+                }
             }
         }
         .toolbar { actions }
@@ -49,6 +61,17 @@ struct ExerciseView: View {
         }
     }
 
+    /// Depois da resposta, os erros do rustc marcados no programa.
+    private var predictionMarks: [LineMark] {
+        guard let outcome = session.revealed else { return [] }
+        let file = session.exercise.fileName
+        var marks = outcome.errors.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: .error) } }
+        if let location = outcome.panic?.location, location.file == file {
+            marks.append(LineMark(line: location.line, message: outcome.panic?.message ?? "panic", severity: .error))
+        }
+        return marks
+    }
+
     // Os atalhos ficam no menu Exercício (ExerciseCommands), que chama as mesmas ações.
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
@@ -65,6 +88,7 @@ struct ExerciseView: View {
             .disabled(session.nextExercise == nil)
             .help(session.nextExercise.map { "Próximo exercício: \($0.title) (⌘])" } ?? "Este é o último exercício")
         }
+        if session.exercise.kind != .predict {
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
             Button { session.requestReset() } label: {
@@ -77,19 +101,34 @@ struct ExerciseView: View {
             }
             .help("Mostrar a solução de referência")
         }
+        }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-            Button { session.runTests() } label: {
-                HStack(spacing: 6) {
-                    Label("Testar", systemImage: "play.fill").labelStyle(.titleAndIcon)
-                    KeyHint(keys: "⌘↩")
+            if session.exercise.kind == .predict {
+                Button { session.answer() } label: {
+                    HStack(spacing: 6) {
+                        Label("Responder", systemImage: "checkmark").labelStyle(.titleAndIcon)
+                        KeyHint(keys: "⌘↩")
+                    }
                 }
+                .buttonStyle(.glassProminent)
+                .tint(Theme.accent)
+                .disabled(session.choice == nil || session.answered != nil)
+                .accessibilityLabel("Responder")
+                .help("Responder e ver o que o rustc faz (⌘↩)")
+            } else {
+                Button { session.runTests() } label: {
+                    HStack(spacing: 6) {
+                        Label("Testar", systemImage: "play.fill").labelStyle(.titleAndIcon)
+                        KeyHint(keys: "⌘↩")
+                    }
+                }
+                .buttonStyle(.glassProminent)
+                .tint(Theme.accent)
+                .disabled(app.runner == nil)
+                .accessibilityLabel("Testar")
+                .help("Compilar e rodar todos os testes (⌘↩)")
             }
-            .buttonStyle(.glassProminent)
-            .tint(Theme.accent)
-            .disabled(app.runner == nil)
-            .accessibilityLabel("Testar")
-            .help("Compilar e rodar todos os testes (⌘↩)")
         }
     }
 }
@@ -127,8 +166,19 @@ private struct ExerciseHeader: View {
 
     @ViewBuilder private var status: some View {
         let saved = session.progress
-        if session.running {
+        if session.exercise.kind == .predict {
+            if session.answered == nil {
+                Pill(text: saved.solved ? "Resolvido" : "Sem resposta", color: saved.solved ? Theme.pass : Theme.secondary,
+                     symbol: saved.solved ? "checkmark" : nil)
+            } else if session.answeredRight {
+                Pill(text: "Acertou", color: Theme.pass, symbol: "checkmark")
+            } else {
+                Pill(text: "Errou", color: Theme.fail, symbol: "xmark")
+            }
+        } else if session.running {
             Pill(text: "Compilando", color: Theme.secondary, symbol: "circle.dotted")
+        } else if session.finishedOnce, let violations = session.violations {
+            Pill(text: "Usa \(violations[0].word)", color: Theme.fail, symbol: "nosign")
         } else if session.finishedOnce, !session.compiles {
             Pill(text: "Não compila", color: Theme.fail, symbol: "exclamationmark.triangle.fill")
         } else if session.allPassed || (!session.finishedOnce && saved.solved) {
@@ -203,16 +253,18 @@ struct ExerciseCommands: Commands {
     @FocusedValue(\.exercise) private var session
     @FocusedValue(\.playground) private var playground
 
+    private var predicts: Bool { session?.exercise.kind == .predict }
+
     var body: some Commands {
         CommandMenu("Exercício") {
-            Button("Testar") { session?.runTests() }
+            Button(predicts ? "Responder" : "Testar") { session?.runTests() }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(session == nil)
             Divider()
             Button("Restaurar o código inicial…") { session?.requestReset() }
-                .disabled(session?.canReset != true)
+                .disabled(session?.canReset != true || predicts)
             Button("Mostrar a solução") { session?.requestSolution() }
-                .disabled(session == nil)
+                .disabled(session == nil || predicts)
             Button("Ler o capítulo") { session?.showChapter() }
                 .disabled(session == nil)
             Divider()
@@ -227,6 +279,18 @@ struct ExerciseCommands: Commands {
             Button("Executar") { playground?.run() }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(playground == nil)
+        }
+    }
+}
+
+extension Exercise.Kind {
+    /// O ícone do tipo, na barra lateral e nos links dos capítulos.
+    var symbol: String {
+        switch self {
+        case .fix: "wrench.adjustable"
+        case .write: "chevron.left.forwardslash.chevron.right"
+        case .predict: "questionmark.bubble"
+        case .refactor: "arrow.triangle.2.circlepath"
         }
     }
 }

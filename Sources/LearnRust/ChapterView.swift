@@ -106,7 +106,7 @@ private struct ExerciseLink: View {
         let saved = app.progress.progress(exercise.id)
         Button { app.route = .exercise(exercise.id) } label: {
             HStack(spacing: 12) {
-                Image(systemName: saved.solved ? "checkmark.circle.fill" : "chevron.left.forwardslash.chevron.right")
+                Image(systemName: saved.solved ? "checkmark.circle.fill" : exercise.kind.symbol)
                     .foregroundStyle(saved.solved ? Theme.pass : Theme.link)
                     .frame(width: 20)
                     .accessibilityHidden(true)

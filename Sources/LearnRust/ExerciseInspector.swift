@@ -18,16 +18,31 @@ struct ExerciseInspector: View {
                         Text(exercise.title).font(Theme.panelTitle)
                         MarkdownText(text: exercise.summary, size: 13.5)
                     }
-                    VStack(alignment: .leading, spacing: 8) {
-                        LabelText("Os testes conferem")
-                        ForEach(exercise.testCases, id: \.function) { test in
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text("•").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
-                                Text(test.title).font(.callout).foregroundStyle(Theme.prose)
+                    if !exercise.forbidden.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            LabelText("Sem usar")
+                            ForEach(exercise.forbidden, id: \.word) { rule in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Image(systemName: "nosign").foregroundStyle(Theme.fail).accessibilityHidden(true)
+                                    Text(MarkdownText.attributed("`\(rule.word)`: \(rule.reason)", size: 13))
+                                        .foregroundStyle(Theme.prose)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
                     }
-                    hints
+                    if !exercise.testCases.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            LabelText("Os testes conferem")
+                            ForEach(exercise.testCases, id: \.function) { test in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text("•").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
+                                    Text(test.title).font(.callout).foregroundStyle(Theme.prose)
+                                }
+                            }
+                        }
+                    }
+                    if !exercise.hints.isEmpty { hints }
                     if let chapter = app.course.chapter(id: exercise.chapter) {
                         VStack(alignment: .leading, spacing: 8) {
                             LabelText("Do capítulo")
@@ -71,7 +86,7 @@ struct ExerciseInspector: View {
                         Label(shown == 0 ? "Mostrar uma dica" : "Mais uma dica", systemImage: "lightbulb")
                     }
                     Text("\(shown + 1) de \(hints.count)").font(.subheadline).foregroundStyle(Theme.secondary)
-                } else {
+                } else if session.exercise.kind != .predict {
                     Button { session.requestSolution() } label: { Label("Ver a solução", systemImage: "eye") }
                 }
                 Spacer()

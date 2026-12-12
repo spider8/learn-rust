@@ -257,7 +257,7 @@ private struct ExerciseRow: View {
                 }
             }
         } icon: {
-            Image(systemName: exercise.kind == .fix ? "wrench.adjustable" : "chevron.left.forwardslash.chevron.right")
+            Image(systemName: exercise.kind.symbol)
                 .rowTint(progress.solved ? Theme.pass : Theme.secondary)
         }
         .whiteWhenSelected()
