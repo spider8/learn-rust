@@ -15,6 +15,7 @@ struct CodeBlock: View {
     let size: CGFloat
     @Environment(\.runsExamples) private var runsExamples
     @Environment(AppModel.self) private var app: AppModel?
+    @Environment(\.appLanguage) private var lang
     @State private var running = false
     @State private var outcome: RunOutcome?
 
@@ -57,10 +58,11 @@ struct CodeBlock: View {
     private func toolbar(_ app: AppModel) -> some View {
         HStack(spacing: 10) {
             Button { run(app) } label: {
-                Label(example.mode == .compileFail ? "Compilar" : "Executar", systemImage: "play.fill")
+                Label(example.mode == .compileFail ? app.t("Compile", "Compilar") : app.t("Run", "Executar"), systemImage: "play.fill")
             }
             .disabled(app.runner == nil || running)
-            .help(app.runner == nil ? "Instale o Rust para rodar os exemplos" : "Compilar e rodar este exemplo")
+            .help(app.runner == nil ? app.t("Install Rust to run the examples", "Instale o Rust para rodar os exemplos")
+                  : app.t("Compile and run this example", "Compilar e rodar este exemplo"))
             if running {
                 ProgressView().controlSize(.small)
             } else if outcome == nil, let note {
@@ -70,13 +72,13 @@ struct CodeBlock: View {
             }
             Spacer(minLength: 8)
             if outcome != nil {
-                Button("Limpar") { outcome = nil }.buttonStyle(.link).font(.callout)
+                Button(app.t("Clear", "Limpar")) { outcome = nil }.buttonStyle(.link).font(.callout)
             }
             Button { app.playground.open(example.source) } label: {
-                Label("Abrir no Rascunho", systemImage: "square.and.pencil")
+                Label(app.t("Open in Playground", "Abrir no Rascunho"), systemImage: "square.and.pencil")
             }
             .labelStyle(.iconOnly)
-            .help("Copiar este exemplo para o Rascunho e mexer à vontade")
+            .help(app.t("Copy this example to the Playground and change it freely", "Copiar este exemplo para o Rascunho e mexer à vontade"))
         }
         .controlSize(.small)
         .padding(.horizontal, 12)
@@ -85,9 +87,9 @@ struct CodeBlock: View {
 
     /// O que esperar do exemplo, quando ele não termina bem de propósito.
     private var note: String? {
-        if example.mode == .compileFail { return "Este exemplo não compila de propósito." }
-        if example.panics { return "Este exemplo termina em pânico de propósito." }
-        if example.warns { return "Este exemplo compila com um aviso." }
+        if example.mode == .compileFail { return lang.t("This example doesn't compile, on purpose.", "Este exemplo não compila de propósito.") }
+        if example.panics { return lang.t("This example ends in a panic, on purpose.", "Este exemplo termina em pânico de propósito.") }
+        if example.warns { return lang.t("This example compiles with a warning.", "Este exemplo compila com um aviso.") }
         return nil
     }
 
@@ -111,6 +113,7 @@ struct RunOutput: View {
     var compact = false
     var onReveal: ((Int) -> Void)?
     @Environment(\.textScale) private var scale
+    @Environment(\.appLanguage) private var lang
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -123,7 +126,7 @@ struct RunOutput: View {
                     stream(process.stderr, color: Theme.fail)
                 }
                 if process.stdout.isEmpty, process.stderr.isEmpty {
-                    Text("O programa não imprimiu nada.").font(.callout).foregroundStyle(Theme.secondary)
+                    Text(lang.t("The program printed nothing.", "O programa não imprimiu nada.")).font(.callout).foregroundStyle(Theme.secondary)
                 }
                 if !outcome.warnings.isEmpty {
                     DiagnosticList(diagnostics: outcome.warnings, file: fileName, onReveal: onReveal)
@@ -138,16 +141,22 @@ struct RunOutput: View {
 
     private func status(_ process: ProcessResult) -> some View {
         let (text, color, symbol): (String, Color, String) =
-            if process.timedOut { ("Interrompido depois de \(RustRunner.runTimeLimit.components.seconds) s: laço sem fim?", Theme.warn, "hourglass") }
-            else if process.truncated { ("Interrompido: imprimiu demais", Theme.warn, "scissors") }
-            else if outcome.panic != nil { ("Terminou em pânico (código \(process.status))", Theme.fail, "exclamationmark.triangle.fill") }
-            else if process.status == 0 { ("Terminou", Theme.pass, "checkmark.circle.fill") }
-            else { ("Terminou com o código \(process.status)", Theme.warn, "exclamationmark.circle") }
+            if process.timedOut {
+                (lang.t("Stopped after \(RustRunner.runTimeLimit.components.seconds) s: an endless loop?",
+                        "Interrompido depois de \(RustRunner.runTimeLimit.components.seconds) s: laço sem fim?"), Theme.warn, "hourglass")
+            }
+            else if process.truncated { (lang.t("Stopped: printed too much", "Interrompido: imprimiu demais"), Theme.warn, "scissors") }
+            else if outcome.panic != nil {
+                (lang.t("Ended in a panic (code \(process.status))", "Terminou em pânico (código \(process.status))"), Theme.fail, "exclamationmark.triangle.fill")
+            }
+            else if process.status == 0 { (lang.t("Finished", "Terminou"), Theme.pass, "checkmark.circle.fill") }
+            else { (lang.t("Finished with code \(process.status)", "Terminou com o código \(process.status)"), Theme.warn, "exclamationmark.circle") }
         return HStack(spacing: 6) {
             Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
             Text(text).foregroundStyle(Theme.text)
             Spacer(minLength: 8)
-            Text("compilou em \(Self.ms(outcome.compileTime)) · rodou em \(Self.ms(process.duration))")
+            Text(lang.t("compiled in \(Self.ms(outcome.compileTime, lang)) · ran in \(Self.ms(process.duration, lang))",
+                        "compilou em \(Self.ms(outcome.compileTime, lang)) · rodou em \(Self.ms(process.duration, lang))"))
                 .foregroundStyle(Theme.secondary)
                 .monospacedDigit()
         }
@@ -166,14 +175,17 @@ struct RunOutput: View {
             .background(Theme.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
     }
 
-    static func ms(_ duration: Duration) -> String {
+    /// `850 ms`, ou `1.2 s` (`1,2 s` em português).
+    static func ms(_ duration: Duration, _ language: AppLanguage) -> String {
         let ms = Int(duration.components.seconds * 1000 + duration.components.attoseconds / 1_000_000_000_000_000)
-        return ms >= 1000 ? String(format: "%.1f s", Double(ms) / 1000).replacingOccurrences(of: ".", with: ",") : "\(ms) ms"
+        guard ms >= 1000 else { return "\(ms) ms" }
+        return (Double(ms) / 1000).formatted(.number.precision(.fractionLength(1)).locale(language.locale)) + " s"
     }
 }
 
 /// Um `panic!`: a mensagem e onde foi.
 struct PanicBox: View {
+    @Environment(\.appLanguage) private var lang
     let panic: RunOutcome.Panic
     let fileName: String
     var onReveal: ((Int) -> Void)?
@@ -189,7 +201,7 @@ struct PanicBox: View {
                 }
                 Spacer(minLength: 0)
                 if let location = panic.location, location.file == fileName, let onReveal {
-                    Button("Ir para a linha \(location.line)") { onReveal(location.line) }
+                    Button(lang.t("Go to Line \(location.line)", "Ir para a linha \(location.line)")) { onReveal(location.line) }
                         .buttonStyle(.link)
                         .font(.callout)
                 }

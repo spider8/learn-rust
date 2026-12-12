@@ -1,0 +1,12 @@
+{
+  "title": "A division that might be missing",
+  "concept": "Option instead of null",
+  "kind": "write",
+  "file": "divide",
+  "summary": "Three functions with `Option<i32>`, without `unwrap`:\n\n- `divide(a, b)`: `Some(a / b)`, or `None` when `b` is zero, instead of panicking.\n- `add(a, b)`: the sum when both exist; if either one is missing, `None`.\n- `or_zero(value)`: the number, or `0` if it is missing.",
+  "hints": [
+    "`divide` fits in an `if` used as an expression: `if b == 0 { None } else { Some(a / b) }`.",
+    "In `add`, you can `match` on a tuple of the two: `match (a, b) { (Some(x), Some(y)) => …, _ => None }`.",
+    "`or_zero` is exactly what `unwrap_or(0)` does."
+  ]
+}

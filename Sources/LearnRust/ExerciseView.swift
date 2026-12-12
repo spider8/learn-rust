@@ -47,17 +47,19 @@ struct ExerciseView: View {
         .onChange(of: session.resultText) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
         }
-        .confirmationDialog("Ver a solução antes de terminar?", isPresented: $session.confirmingSolution) {
-            Button("Ver a solução") { session.openSolution() }
-            Button("Continuar tentando", role: .cancel) {}
+        .confirmationDialog(app.t("See the solution before you finish?", "Ver a solução antes de terminar?"),
+                            isPresented: $session.confirmingSolution) {
+            Button(app.t("See the Solution", "Ver a solução")) { session.openSolution() }
+            Button(app.t("Keep Trying", "Continuar tentando"), role: .cancel) {}
         } message: {
-            Text("Ela continua aqui depois. Uma dica, ou a mensagem do compilador lida com calma, costuma bastar.")
+            Text(app.t("It will still be here later. A hint, or the compiler's message read carefully, is usually enough.",
+                       "Ela continua aqui depois. Uma dica, ou a mensagem do compilador lida com calma, costuma bastar."))
         }
-        .confirmationDialog("Restaurar o código inicial?", isPresented: $session.confirmingReset) {
-            Button("Restaurar", role: .destructive) { session.resetToStarter() }
-            Button("Cancelar", role: .cancel) {}
+        .confirmationDialog(app.t("Restore the starter code?", "Restaurar o código inicial?"), isPresented: $session.confirmingReset) {
+            Button(app.t("Restore", "Restaurar"), role: .destructive) { session.resetToStarter() }
+            Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
         } message: {
-            Text("O seu código dá lugar ao do começo do exercício.")
+            Text(app.t("Your code is replaced by the code the exercise started with.", "O seu código dá lugar ao do começo do exercício."))
         }
         .sheet(isPresented: $session.showingSolution) {
             SolutionSheet(session: session)
@@ -86,28 +88,30 @@ struct ExerciseView: View {
         ToolbarSpacer(.flexible, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
             Button { session.showPrevious() } label: {
-                Label("Exercício anterior", systemImage: "chevron.left")
+                Label(app.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.left")
             }
             .disabled(session.previousExercise == nil)
-            .help(session.previousExercise.map { "Exercício anterior: \($0.title) (⌘[)" } ?? "Este é o primeiro exercício")
+            .help(session.previousExercise.map { app.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
+                  ?? app.t("This is the first exercise", "Este é o primeiro exercício"))
             Button { session.showNext() } label: {
-                Label("Próximo exercício", systemImage: "chevron.right")
+                Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.right")
             }
             .disabled(session.nextExercise == nil)
-            .help(session.nextExercise.map { "Próximo exercício: \($0.title) (⌘])" } ?? "Este é o último exercício")
+            .help(session.nextExercise.map { app.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
+                  ?? app.t("This is the last exercise", "Este é o último exercício"))
         }
         if session.exercise.kind != .predict {
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
             Button { session.requestReset() } label: {
-                Label("Restaurar o código inicial", systemImage: "arrow.counterclockwise")
+                Label(app.t("Restore Starter Code", "Restaurar o código inicial"), systemImage: "arrow.counterclockwise")
             }
             .disabled(!session.canReset)
-            .help("Restaurar o código inicial")
+            .help(app.t("Restore the starter code", "Restaurar o código inicial"))
             Button { session.requestSolution() } label: {
-                Label("Mostrar a solução", systemImage: "eye")
+                Label(app.t("Show Solution", "Mostrar a solução"), systemImage: "eye")
             }
-            .help("Mostrar a solução de referência")
+            .help(app.t("Show the reference solution", "Mostrar a solução de referência"))
         }
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -115,27 +119,27 @@ struct ExerciseView: View {
             if session.exercise.kind == .predict {
                 Button { session.answer() } label: {
                     HStack(spacing: 6) {
-                        Label("Responder", systemImage: "checkmark").labelStyle(.titleAndIcon)
+                        Label(app.t("Answer", "Responder"), systemImage: "checkmark").labelStyle(.titleAndIcon)
                         KeyHint(keys: "⌘↩")
                     }
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
                 .disabled(session.choice == nil || session.answered != nil)
-                .accessibilityLabel("Responder")
-                .help("Responder e ver o que o rustc faz (⌘↩)")
+                .accessibilityLabel(app.t("Answer", "Responder"))
+                .help(app.t("Answer and see what rustc does (⌘↩)", "Responder e ver o que o rustc faz (⌘↩)"))
             } else {
                 Button { session.runTests() } label: {
                     HStack(spacing: 6) {
-                        Label("Testar", systemImage: "play.fill").labelStyle(.titleAndIcon)
+                        Label(app.t("Run Tests", "Testar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
                         KeyHint(keys: "⌘↩")
                     }
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
                 .disabled(app.runner == nil)
-                .accessibilityLabel("Testar")
-                .help("Compilar e rodar todos os testes (⌘↩)")
+                .accessibilityLabel(app.t("Run Tests", "Testar"))
+                .help(app.t("Compile and run every test (⌘↩)", "Compilar e rodar todos os testes (⌘↩)"))
             }
         }
     }
@@ -171,47 +175,48 @@ private struct ExerciseHeader: View {
     private var eyebrow: String {
         let all = app.course.exercises
         let n = (all.firstIndex(of: session.exercise) ?? 0) + 1
-        return "\(session.exercise.kind.label) · \(session.exercise.fileName) · \(n) de \(all.count)"
+        return "\(session.exercise.kind.label(app.language)) · \(session.exercise.fileName) · " + app.t("\(n) of \(all.count)", "\(n) de \(all.count)")
     }
 
     @ViewBuilder private var status: some View {
         let saved = session.progress
         if session.exercise.kind == .predict {
             if session.answered == nil {
-                Pill(text: saved.solved ? "Resolvido" : "Sem resposta", color: saved.solved ? Theme.pass : Theme.secondary,
+                Pill(text: saved.solved ? app.t("Solved", "Resolvido") : app.t("Not answered", "Sem resposta"), color: saved.solved ? Theme.pass : Theme.secondary,
                      symbol: saved.solved ? "checkmark" : nil)
             } else if session.answeredRight {
-                Pill(text: "Acertou", color: Theme.pass, symbol: "checkmark")
+                Pill(text: app.t("Right", "Acertou"), color: Theme.pass, symbol: "checkmark")
             } else {
-                Pill(text: "Errou", color: Theme.fail, symbol: "xmark")
+                Pill(text: app.t("Wrong", "Errou"), color: Theme.fail, symbol: "xmark")
             }
         } else if session.running {
-            Pill(text: "Compilando", color: Theme.secondary, symbol: "circle.dotted")
+            Pill(text: app.t("Compiling", "Compilando"), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.finishedOnce, let violations = session.violations {
-            Pill(text: "Usa \(violations[0].word)", color: Theme.fail, symbol: "nosign")
+            Pill(text: app.t("Uses ", "Usa ") + violations[0].word, color: Theme.fail, symbol: "nosign")
         } else if session.finishedOnce, !session.compiles {
-            Pill(text: "Não compila", color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+            Pill(text: app.t("Doesn't compile", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
         } else if session.allPassed || (!session.finishedOnce && saved.solved) {
-            Pill(text: "Resolvido", color: Theme.pass, symbol: "checkmark")
+            Pill(text: app.t("Solved", "Resolvido"), color: Theme.pass, symbol: "checkmark")
         } else if session.finishedOnce, session.failure == nil {
-            Pill(text: "\(session.passedCount) de \(session.total) testes", color: Theme.warn)
+            Pill(text: app.t("\(session.passedCount) of \(session.total) tests", "\(session.passedCount) de \(session.total) testes"), color: Theme.warn)
         } else if saved.total > 0 {
-            Pill(text: "\(saved.passed) de \(saved.total) testes", color: Theme.warn)
+            Pill(text: app.t("\(saved.passed) of \(saved.total) tests", "\(saved.passed) de \(saved.total) testes"), color: Theme.warn)
         } else {
-            Pill(text: session.total == 1 ? "1 teste" : "\(session.total) testes", color: Theme.secondary)
+            Pill(text: session.total == 1 ? app.t("1 test", "1 teste") : app.t("\(session.total) tests", "\(session.total) testes"), color: Theme.secondary)
         }
     }
 }
 
 private struct SolutionSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                LabelText("Solução de referência")
+                LabelText(app.t("Reference Solution", "Solução de referência"))
                 Text(session.exercise.title).font(.title2.weight(.semibold)).foregroundStyle(Theme.text)
             }
             ScrollView {
@@ -226,16 +231,16 @@ private struct SolutionSheet: View {
                 Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(session.exercise.solution, forType: .string)
-                } label: { Label("Copiar", systemImage: "doc.on.doc") }
+                } label: { Label(app.t("Copy", "Copiar"), systemImage: "doc.on.doc") }
                 Spacer()
-                Button("Fechar") { dismiss() }
+                Button(app.t("Close", "Fechar")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Carregar no editor") {
+                Button(app.t("Load in Editor", "Carregar no editor")) {
                     session.loadSolution()
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .help("Troca o seu código pela solução")
+                .help(app.t("Replaces your code with the solution", "Troca o seu código pela solução"))
             }
         }
         .padding(20)
@@ -260,33 +265,34 @@ extension FocusedValues {
 /// Os menus Exercício e Rascunho. Fora da tela deles os itens ficam desligados, e um item
 /// desligado deixa o ⌘↩ passar para o outro.
 struct ExerciseCommands: Commands {
+    let language: AppLanguage
     @FocusedValue(\.exercise) private var session
     @FocusedValue(\.playground) private var playground
 
     private var predicts: Bool { session?.exercise.kind == .predict }
 
     var body: some Commands {
-        CommandMenu("Exercício") {
-            Button(predicts ? "Responder" : "Testar") { session?.runTests() }
+        CommandMenu(language.t("Exercise", "Exercício")) {
+            Button(predicts ? language.t("Answer", "Responder") : language.t("Run Tests", "Testar")) { session?.runTests() }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(session == nil)
             Divider()
-            Button("Restaurar o código inicial…") { session?.requestReset() }
+            Button(language.t("Restore Starter Code…", "Restaurar o código inicial…")) { session?.requestReset() }
                 .disabled(session?.canReset != true || predicts)
-            Button("Mostrar a solução") { session?.requestSolution() }
+            Button(language.t("Show Solution", "Mostrar a solução")) { session?.requestSolution() }
                 .disabled(session == nil || predicts)
-            Button("Ler o capítulo") { session?.showChapter() }
+            Button(language.t("Read the Chapter", "Ler o capítulo")) { session?.showChapter() }
                 .disabled(session == nil)
             Divider()
-            Button("Exercício anterior") { session?.showPrevious() }
+            Button(language.t("Previous Exercise", "Exercício anterior")) { session?.showPrevious() }
                 .keyboardShortcut("[", modifiers: .command)
                 .disabled(session?.previousExercise == nil)
-            Button("Próximo exercício") { session?.showNext() }
+            Button(language.t("Next Exercise", "Próximo exercício")) { session?.showNext() }
                 .keyboardShortcut("]", modifiers: .command)
                 .disabled(session?.nextExercise == nil)
         }
-        CommandMenu("Rascunho") {
-            Button("Executar") { playground?.run() }
+        CommandMenu(language.t("Playground", "Rascunho")) {
+            Button(language.t("Run", "Executar")) { playground?.run() }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(playground == nil)
         }

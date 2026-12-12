@@ -9,12 +9,17 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Learn Rust").font(Theme.display()).tracking(-0.4).foregroundStyle(Theme.text)
-                    Text("Rust com o compilador ao lado: cada exemplo roda, cada exercício é corrigido por testes")
-                        .font(.title3)
-                        .foregroundStyle(Theme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Learn Rust").font(Theme.display()).tracking(-0.4).foregroundStyle(Theme.text)
+                        Text(app.t("Rust with the compiler at your side: every example runs, every exercise is graded by tests",
+                                   "Rust com o compilador ao lado: cada exemplo roda, cada exercício é corrigido por testes"))
+                            .font(.title3)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 12)
+                    languageSwitcher
                 }
                 if app.toolchainState == .missing {
                     ToolchainMissing(compact: true)
@@ -22,7 +27,7 @@ struct WelcomeView: View {
                 }
                 continueCard
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Capítulos").font(.title3.bold()).foregroundStyle(Theme.text)
+                    Text(app.t("Chapters", "Capítulos")).font(.title3.bold()).foregroundStyle(Theme.text)
                     Grid(horizontalSpacing: 12, verticalSpacing: 12) {
                         ForEach(rows, id: \.first?.id) { row in
                             GridRow {
@@ -32,8 +37,9 @@ struct WelcomeView: View {
                         }
                     }
                 }
-                ShortcutCard(symbol: "square.and.pencil", title: "Rascunho",
-                             text: "Um main.rs só seu para testar ideias, rodar exemplos e ler os erros do compilador com calma.") {
+                ShortcutCard(symbol: "square.and.pencil", title: app.t("Playground", "Rascunho"),
+                             text: app.t("A main.rs of your own to try ideas, run examples and read the compiler's errors calmly.",
+                                         "Um main.rs só seu para testar ideias, rodar exemplos e ler os erros do compilador com calma.")) {
                     app.route = .playground
                 }
             }
@@ -43,6 +49,24 @@ struct WelcomeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+    }
+
+    /// O mesmo menu Idioma da barra de menus, à mão na primeira tela.
+    private var languageSwitcher: some View {
+        Menu {
+            Picker(app.t("Language", "Idioma"), selection: Binding(get: { app.language }, set: { app.setLanguage($0) })) {
+                ForEach(AppLanguage.allCases) { language in
+                    Text(language.displayName).tag(language)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(app.language.displayName, systemImage: "globe")
+                .labelStyle(.titleAndIcon)
+        }
+        .menuStyle(.button)
+        .fixedSize()
+        .help(app.t("Switch language", "Trocar o idioma"))
     }
 
     /// Dois capítulos por linha, numa `Grid`: só ela dá a altura da linha aos dois cartões.
@@ -59,25 +83,26 @@ struct WelcomeView: View {
             let chapter = app.course.chapter(id: next.chapter)
             // Quem ainda não leu o capítulo do próximo exercício começa pela leitura.
             if let chapter, !app.progress.isRead(chapter.id), saved.code == nil {
-                ShortcutCard(symbol: "book.fill", title: "Começar: \(chapter.title)",
+                ShortcutCard(symbol: "book.fill", title: app.t("Start: ", "Começar: ") + chapter.title,
                              text: chapter.summary, prominent: true) { app.route = .chapter(chapter.id) }
             } else {
                 ShortcutCard(
                     symbol: "arrow.right.circle.fill",
-                    title: "Continuar: \(next.title)",
+                    title: app.t("Continue: ", "Continuar: ") + next.title,
                     text: saved.total > 0 && !saved.solved
-                        ? "\(saved.passed) de \(saved.total) testes passando. \(next.concept)."
-                        : "\(next.kind.label): \(next.concept).",
+                        ? app.t("\(saved.passed) of \(saved.total) tests passing. ", "\(saved.passed) de \(saved.total) testes passando. ") + next.concept + "."
+                        : "\(next.kind.label(app.language)): \(next.concept).",
                     prominent: true
                 ) { app.route = .exercise(next.id) }
             }
         } else if let unread {
-            ShortcutCard(symbol: "book.fill", title: "Ler: \(unread.title)", text: unread.summary, prominent: true) {
+            ShortcutCard(symbol: "book.fill", title: app.t("Read: ", "Ler: ") + unread.title, text: unread.summary, prominent: true) {
                 app.route = .chapter(unread.id)
             }
         } else {
-            ShortcutCard(symbol: "checkmark.seal.fill", title: "Tudo resolvido",
-                         text: "Os \(app.course.exercises.count) exercícios passaram em todos os testes.", prominent: true) {
+            ShortcutCard(symbol: "checkmark.seal.fill", title: app.t("All solved", "Tudo resolvido"),
+                         text: app.t("All \(app.course.exercises.count) exercises pass every test.",
+                                     "Os \(app.course.exercises.count) exercícios passaram em todos os testes."), prominent: true) {
                 app.route = .playground
             }
         }
@@ -93,10 +118,10 @@ private struct ChapterCard: View {
         Button { app.route = .chapter(chapter.id) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
-                    LabelText("Capítulo \(chapter.number)", color: Theme.link)
+                    LabelText(app.t("Chapter ", "Capítulo ") + "\(chapter.number)", color: Theme.link)
                     Spacer()
                     if app.progress.isRead(chapter.id) {
-                        Image(systemName: "book.closed.fill").foregroundStyle(Theme.pass).accessibilityLabel("lido")
+                        Image(systemName: "book.closed.fill").foregroundStyle(Theme.pass).accessibilityLabel(app.t("read", "lido"))
                     }
                 }
                 Text(chapter.title).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
@@ -113,7 +138,8 @@ private struct ChapterCard: View {
                             .frame(width: 8, height: 8)
                             .help(exercise.title)
                     }
-                    Text("\(app.solvedCount(in: chapter)) de \(chapter.exercises.count) exercícios")
+                    Text(app.t("\(app.solvedCount(in: chapter)) of \(chapter.exercises.count) exercises",
+                               "\(app.solvedCount(in: chapter)) de \(chapter.exercises.count) exercícios"))
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
                         .monospacedDigit()
@@ -174,21 +200,29 @@ struct WelcomeInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("O compilador").font(Theme.panelTitle)
+                Text(app.t("The compiler", "O compilador")).font(Theme.panelTitle)
                 ToolchainStatus()
                 VStack(alignment: .leading, spacing: 8) {
-                    LabelText("Seu progresso")
-                    progressRow("Capítulos lidos", app.course.chapters.filter { app.progress.isRead($0.id) }.count, app.course.chapters.count)
-                    progressRow("Exercícios resolvidos", app.solvedCount, app.course.exercises.count)
+                    LabelText(app.t("Your progress", "Seu progresso"))
+                    progressRow(app.t("Chapters read", "Capítulos lidos"),
+                                app.course.chapters.filter { app.progress.isRead($0.id) }.count, app.course.chapters.count)
+                    progressRow(app.t("Exercises solved", "Exercícios resolvidos"), app.solvedCount, app.course.exercises.count)
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    LabelText("Como funciona")
-                    MarkdownText(text: """
+                    LabelText(app.t("How it works", "Como funciona"))
+                    MarkdownText(text: app.t("""
+                    - The chapters explain with examples that run on the spot.
+                    - Each exercise is a `.rs` file: fix what doesn't compile, or write what is missing, until the tests pass.
+                    - The most common compiler errors come with a short plain-language explanation.
+                    - Everything runs on the rustc on your machine, with no internet.
+                    - English and Portuguese keep separate progress; switch in the Language menu.
+                    """, """
                     - Os capítulos explicam com exemplos que rodam na hora.
                     - Cada exercício é um arquivo `.rs`: conserte o que não compila, ou escreva o que falta, até os testes passarem.
                     - Os erros do compilador vêm com uma explicação em português para os mais comuns.
                     - Tudo roda no rustc da sua máquina, sem internet.
-                    """, size: 13)
+                    - Português e inglês guardam progressos separados; troque no menu Idioma.
+                    """), size: 13)
                 }
             }
             .padding(16)
@@ -202,13 +236,13 @@ struct WelcomeInspector: View {
             HStack {
                 Text(title).foregroundStyle(Theme.prose)
                 Spacer()
-                Text("\(done) de \(total)").foregroundStyle(Theme.secondary).monospacedDigit()
+                Text(app.t("\(done) of \(total)", "\(done) de \(total)")).foregroundStyle(Theme.secondary).monospacedDigit()
             }
             .font(.callout)
             ProgressView(value: Double(done), total: Double(max(total, 1)))
                 .tint(Theme.pass)
                 .accessibilityLabel(title)
-                .accessibilityValue("\(done) de \(total)")
+                .accessibilityValue(app.t("\(done) of \(total)", "\(done) de \(total)"))
         }
     }
 }
@@ -222,7 +256,7 @@ struct ToolchainStatus: View {
         case .searching:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Procurando o rustc…").foregroundStyle(Theme.secondary)
+                Text(app.t("Looking for rustc…", "Procurando o rustc…")).foregroundStyle(Theme.secondary)
             }
         case .found(let toolchain):
             VStack(alignment: .leading, spacing: 6) {
@@ -233,16 +267,18 @@ struct ToolchainStatus: View {
                     .font(.callout.monospaced())
                     .foregroundStyle(Theme.secondary)
                     .textSelection(.enabled)
-                Text("Edição \(Toolchain.edition), em modo de depuração.")
+                Text(app.t("Edition \(Toolchain.edition), in debug mode.", "Edição \(Toolchain.edition), em modo de depuração."))
                     .font(.callout)
                     .foregroundStyle(Theme.secondary)
             }
         case .missing:
             VStack(alignment: .leading, spacing: 6) {
-                Label("rustc não encontrado", systemImage: "exclamationmark.triangle.fill")
+                Label(app.t("rustc not found", "rustc não encontrado"), systemImage: "exclamationmark.triangle.fill")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.warn)
-                Text("Procurei em \(Toolchain.candidates().map { $0.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory(), with: "~") }.joined(separator: ", ")).")
+                Text(app.t("Looked in ", "Procurei em ")
+                     + Toolchain.candidates().map { $0.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory(), with: "~") }
+                        .joined(separator: ", ") + ".")
                     .font(.callout)
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -258,10 +294,11 @@ struct ToolchainMissing: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("O Rust não está instalado", systemImage: "exclamationmark.triangle.fill")
+            Label(app.t("Rust is not installed", "O Rust não está instalado"), systemImage: "exclamationmark.triangle.fill")
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Theme.warn)
-            Text("Os exemplos e os exercícios usam o rustc da sua máquina. O instalador oficial, o rustup, põe tudo em ~/.cargo e ~/.rustup. No Terminal:")
+            Text(app.t("The examples and exercises use the rustc on your machine. The official installer, rustup, puts everything in ~/.cargo and ~/.rustup. In Terminal:",
+                       "Os exemplos e os exercícios usam o rustc da sua máquina. O instalador oficial, o rustup, põe tudo em ~/.cargo e ~/.rustup. No Terminal:"))
                 .font(.callout)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -276,11 +313,11 @@ struct ToolchainMissing: View {
                 Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(Toolchain.installCommand, forType: .string)
-                } label: { Label("Copiar o comando", systemImage: "doc.on.doc") }
+                } label: { Label(app.t("Copy the Command", "Copiar o comando"), systemImage: "doc.on.doc") }
                 Button { Task { await app.findToolchain() } } label: {
-                    Label("Procurar de novo", systemImage: "arrow.clockwise")
+                    Label(app.t("Look Again", "Procurar de novo"), systemImage: "arrow.clockwise")
                 }
-                .help("Depois de instalar, procura o rustc outra vez sem reabrir o app")
+                .help(app.t("After installing, looks for rustc again without reopening the app", "Depois de instalar, procura o rustc outra vez sem reabrir o app"))
             }
             .controlSize(compact ? .small : .regular)
         }

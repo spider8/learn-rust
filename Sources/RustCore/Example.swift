@@ -14,6 +14,8 @@ public struct CodeExample: Sendable, Hashable {
     }
 
     public let mode: Mode
+    /// A abertura inteira, como está no Markdown: `rust,compile_fail,E0382`.
+    public let info: String
     /// O que aparece na página.
     public let display: String
     /// O que vai para o compilador: com as linhas escondidas e, sem `fn main`, dentro de uma.
@@ -29,6 +31,7 @@ public struct CodeExample: Sendable, Hashable {
     /// `info` é o que vem depois das crases: `rust`, `rust,compile_fail`, `rust,should_panic`,
     /// `rust,aviso`, `rust,ignore`, `text`.
     public init(info: String, body: String) {
+        self.info = info
         let tags = info.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
         language = tags.first ?? ""
         panics = tags.contains("should_panic")

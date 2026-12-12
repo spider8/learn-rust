@@ -1,0 +1,26 @@
+{
+  "title": "No loops",
+  "concept": "map, filter, collect and all instead of for",
+  "kind": "refactor",
+  "summary": "The three functions work, each with a `for` and helper variables. Rewrite each one as an iterator chain, **without loops**: no `for`, no `while`, no `loop`.",
+  "forbidden": [
+    {
+      "word": "for",
+      "reason": "write each function as an iterator chain that ends in a consumer."
+    },
+    {
+      "word": "while",
+      "reason": "swapping the `for` for another loop changes nothing: use an iterator chain."
+    },
+    {
+      "word": "loop",
+      "reason": "swapping the `for` for another loop changes nothing: use an iterator chain."
+    }
+  ],
+  "hints": [
+    "`values.iter().map(|v| v * v).sum()` is the whole first one.",
+    "For the second, `split_whitespace().filter(…).collect()`; the return type already tells `collect` that it is a `Vec<&str>`.",
+    "The third is exactly what `all` does: `values.iter().all(|v| *v > 0)`."
+  ],
+  "file": "no_loops"
+}

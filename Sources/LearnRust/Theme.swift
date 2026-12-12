@@ -282,6 +282,7 @@ struct KeyHint: View {
 /// **negrito**.
 struct MarkdownText: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.appLanguage) private var lang
     private let blocks: [Block]
     private let baseSize: CGFloat
     private let color: Color
@@ -358,7 +359,7 @@ struct MarkdownText: View {
                 case .success(let diagram): MemoryDiagramView(diagram: diagram, size: size)
                 case .failure(let error):
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Desenho de memória inválido: \(String(describing: error))").foregroundStyle(Theme.fail)
+                        Text(lang.t("Invalid memory diagram: ", "Desenho de memória inválido: ") + String(describing: error)).foregroundStyle(Theme.fail)
                         CodeBlock(example: example, size: size)
                     }
                 }
@@ -467,6 +468,8 @@ struct MarkdownText: View {
 extension EnvironmentValues {
     /// Escala do texto escolhida em Visualizar ▸ Aumentar o texto (⌘+).
     @Entry var textScale: CGFloat = 1
+    /// O idioma escolhido, para as views que não têm o `AppModel` à mão.
+    @Entry var appLanguage: AppLanguage = .en
 }
 
 /// Os passos de Visualizar ▸ Aumentar/Diminuir o texto, até o dobro do tamanho.

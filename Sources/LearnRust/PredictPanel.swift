@@ -15,7 +15,7 @@ struct PredictPanel: View {
             VStack(alignment: .leading, spacing: 16) {
                 if session.answered != nil { verdict }
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("O que acontece quando o rustc compila e roda este programa?")
+                    Text(app.t("What happens when rustc compiles and runs this program?", "O que acontece quando o rustc compila e roda este programa?"))
                         .font(.headline)
                         .foregroundStyle(Theme.text)
                     ForEach(prediction.options) { option in
@@ -26,13 +26,14 @@ struct PredictPanel: View {
                 }
                 if session.answered == nil {
                     HStack {
-                        Text(session.choice == nil ? "Escolha uma resposta." : "Responda antes de compilar: o ponto é prever.")
+                        Text(session.choice == nil ? app.t("Pick an answer.", "Escolha uma resposta.")
+                             : app.t("Answer before you compile: the point is to predict.", "Responda antes de compilar: o ponto é prever."))
                             .font(.callout)
                             .foregroundStyle(Theme.secondary)
                         Spacer()
                         Button { session.answer() } label: {
                             HStack(spacing: 6) {
-                                Text("Responder")
+                                Text(app.t("Answer", "Responder"))
                                 KeyHint(keys: "⌘↩")
                             }
                         }
@@ -65,20 +66,20 @@ struct PredictPanel: View {
                 .foregroundStyle(session.answeredRight ? Theme.pass : Theme.fail)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(session.answeredRight ? "Acertou." : "Não foi dessa vez.")
+                Text(session.answeredRight ? app.t("Right.", "Acertou.") : app.t("Not this time.", "Não foi dessa vez."))
                     .font(.headline)
                     .foregroundStyle(Theme.text)
                 if !session.answeredRight, let right = prediction.correctOption {
-                    Text(MarkdownText.attributed("A resposta é: \(right.label)", size: 13))
+                    Text(MarkdownText.attributed(app.t("The answer is: ", "A resposta é: ") + right.label, size: 13))
                         .foregroundStyle(Theme.secondary)
                 }
             }
             Spacer()
-            Button("Responder de novo") { session.answerAgain() }
+            Button(app.t("Answer Again", "Responder de novo")) { session.answerAgain() }
             if let next = session.nextExercise {
-                Button { session.showNext() } label: { Label("Próximo exercício", systemImage: "arrow.right") }
+                Button { session.showNext() } label: { Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }
                     .buttonStyle(.borderedProminent)
-                    .help("Abrir \(next.title) (⌘])")
+                    .help(app.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
             }
         }
         .padding(12)
@@ -88,23 +89,24 @@ struct PredictPanel: View {
 
     private var explanation: some View {
         VStack(alignment: .leading, spacing: 6) {
-            LabelText("Por quê")
+            LabelText(app.t("Why", "Por quê"))
             MarkdownText(text: prediction.explanation, size: 14)
         }
     }
 
     @ViewBuilder private var compiler: some View {
         VStack(alignment: .leading, spacing: 8) {
-            LabelText("O que o rustc fez")
+            LabelText(app.t("What rustc did", "O que o rustc fez"))
             if let outcome = session.revealed {
                 RunOutput(outcome: outcome, fileName: session.exercise.fileName, onReveal: onReveal)
             } else if session.revealing {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Compilando…").foregroundStyle(Theme.secondary)
+                    Text(app.t("Compiling…", "Compilando…")).foregroundStyle(Theme.secondary)
                 }
             } else if app.toolchainState == .missing {
-                Text("Sem o Rust instalado, fica só a explicação. Veja nas Boas-vindas como instalar.")
+                Text(app.t("Without Rust installed, there is only the explanation. See Welcome for how to install it.",
+                           "Sem o Rust instalado, fica só a explicação. Veja nas Boas-vindas como instalar."))
                     .font(.callout)
                     .foregroundStyle(Theme.secondary)
             }
@@ -115,6 +117,7 @@ struct PredictPanel: View {
 /// Uma resposta possível. Antes de responder, marca a escolha; depois, a certa em verde e a
 /// errada escolhida em vermelho.
 private struct OptionRow: View {
+    @Environment(\.appLanguage) private var lang
     enum State { case idle, chosen, correct, wrong }
 
     let option: Exercise.Prediction.Option
@@ -173,8 +176,8 @@ private struct OptionRow: View {
     private var accessibilityValue: String {
         switch state {
         case .idle, .chosen: ""
-        case .correct: "resposta certa"
-        case .wrong: "sua resposta, errada"
+        case .correct: lang.t("right answer", "resposta certa")
+        case .wrong: lang.t("your answer, wrong", "sua resposta, errada")
         }
     }
 }

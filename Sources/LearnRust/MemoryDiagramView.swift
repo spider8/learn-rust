@@ -32,6 +32,7 @@ private struct Anchors: PreferenceKey {
 }
 
 private struct StepView: View {
+    @Environment(\.appLanguage) private var lang
     let step: MemoryDiagram.Step
     let size: CGFloat
     let showsHeap: Bool
@@ -59,7 +60,7 @@ private struct StepView: View {
     private var columns: some View {
         HStack(alignment: .top, spacing: 64) {
             VStack(alignment: .leading, spacing: 8) {
-                LabelText("Pilha")
+                LabelText(lang.t("Stack", "Pilha"))
                 ForEach(step.frames, id: \.name) { frame($0) }
             }
             .fixedSize()
@@ -67,7 +68,7 @@ private struct StepView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     LabelText("Heap")
                     if step.heap.isEmpty {
-                        Text("vazio").font(.system(size: mono)).foregroundStyle(Theme.tertiary)
+                        Text(lang.t("empty", "vazio")).font(.system(size: mono)).foregroundStyle(Theme.tertiary)
                     }
                     ForEach(step.heap, id: \.id) { block($0) }
                 }
@@ -110,7 +111,7 @@ private struct StepView: View {
             case .text(let value):
                 Text(value).foregroundStyle(Theme.text)
             case .moved:
-                Text("movido").italic().foregroundStyle(Theme.tertiary)
+                Text(lang.t("moved", "movido")).italic().foregroundStyle(Theme.tertiary)
             case .pointer:
                 HStack(spacing: 6) {
                     if let note = slot.note {
@@ -137,7 +138,7 @@ private struct StepView: View {
         let cell = mono * 1.55
         return Group {
             if block.freed {
-                Text("⦻ liberado")
+                Text(lang.t("⦻ freed", "⦻ liberado"))
                     .font(.system(size: mono * 0.9))
                     .foregroundStyle(Theme.fail)
                     .padding(.horizontal, 10)
@@ -233,24 +234,26 @@ private struct StepView: View {
         for frame in step.frames {
             let slots = frame.slots.map { slot -> String in
                 switch slot.value {
-                case .text(let value): "\(slot.name) vale \(value)"
-                case .moved: "\(slot.name) foi movido"
-                case .pointer(let target): "\(slot.name) aponta para \(Self.spoken(target))"
+                case .text(let value): lang.t("\(slot.name) is \(value)", "\(slot.name) vale \(value)")
+                case .moved: lang.t("\(slot.name) was moved", "\(slot.name) foi movido")
+                case .pointer(let target): lang.t("\(slot.name) points to ", "\(slot.name) aponta para ") + Self.spoken(target, lang)
                 }
             }
-            parts.append("Quadro \(frame.name): " + slots.joined(separator: ", "))
+            parts.append(lang.t("Frame \(frame.name): ", "Quadro \(frame.name): ") + slots.joined(separator: ", "))
         }
         for block in step.heap {
-            parts.append(block.freed ? "No heap, \(block.id) foi liberado" : "No heap, \(block.id): \(block.cells.joined(separator: " "))")
+            parts.append(block.freed
+                ? lang.t("On the heap, \(block.id) was freed", "No heap, \(block.id) foi liberado")
+                : lang.t("On the heap, ", "No heap, ") + "\(block.id): \(block.cells.joined(separator: " "))")
         }
         return parts.joined(separator: ". ")
     }
 
     /// `a[4]` é lido como "a, a partir da célula 5", contando do um como se fala.
-    private static func spoken(_ target: String) -> String {
+    private static func spoken(_ target: String, _ lang: AppLanguage) -> String {
         guard let open = target.firstIndex(of: "["), let index = Int(target[target.index(after: open)...].dropLast()) else {
             return target
         }
-        return "\(target[..<open]), a partir da célula \(index + 1)"
+        return "\(target[..<open]), " + lang.t("from cell \(index + 1)", "a partir da célula \(index + 1)")
     }
 }

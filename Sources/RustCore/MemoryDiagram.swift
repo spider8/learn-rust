@@ -14,10 +14,10 @@ import Foundation
 ///
 /// `--- título` abre um passo (num desenho de um passo só, pode faltar). Uma linha sem recuo
 /// abre um quadro da pilha, ou o heap. Dentro de um quadro, cada linha é `nome: valor`, e o
-/// valor é um texto, `movido`, ou `-> alvo` seguido de uma nota opcional. O alvo é um bloco do
+/// valor é um texto, `movido` (`moved` no inglês), ou `-> alvo` seguido de uma nota opcional. O alvo é um bloco do
 /// heap (`a`), uma célula dele contando do zero (`a[4]`, para uma slice que começa no meio) ou
 /// outra variável (`main.x`). No heap, cada linha é `id: [células]`, `id: texto` ou
-/// `id: liberado`.
+/// `id: liberado` (`freed` no inglês).
 public struct MemoryDiagram: Sendable, Hashable {
     public let steps: [Step]
 
@@ -114,7 +114,7 @@ public struct MemoryDiagram: Sendable, Hashable {
             guard !name.isEmpty, !value.isEmpty else { throw ParseError(line: n, message: "nome ou valor vazio") }
 
             if inHeap {
-                if value == "liberado" {
+                if value == "liberado" || value == "freed" {
                     heap.append(HeapBlock(id: name, cells: [], freed: true))
                 } else if value.hasPrefix("["), value.hasSuffix("]") {
                     let cells = value.dropFirst().dropLast().split(separator: " ").map(String.init)
@@ -124,7 +124,7 @@ public struct MemoryDiagram: Sendable, Hashable {
                 }
             } else {
                 guard current != nil else { throw ParseError(line: n, message: "variável fora de um quadro") }
-                if value == "movido" {
+                if value == "movido" || value == "moved" {
                     current!.slots.append(Slot(name: name, value: .moved, note: nil))
                 } else if value.hasPrefix("->") {
                     let rest = value.dropFirst(2).trimmingCharacters(in: .whitespaces)

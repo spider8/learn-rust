@@ -7,15 +7,25 @@ import RustCore
 final class Playground {
     @ObservationIgnored let progress: ProgressStore
     @ObservationIgnored weak var app: AppModel?
+    @ObservationIgnored private var language: AppLanguage
 
-    static let starter = """
-    fn main() {
-        let nome = "Ferris";
-        let idade = 8;
-        println!("Olá, {nome}! Você tem {idade} anos.");
+    static func starter(_ language: AppLanguage) -> String {
+        language == .pt ? """
+        fn main() {
+            let nome = "Ferris";
+            let idade = 8;
+            println!("Olá, {nome}! Você tem {idade} anos.");
+        }
+
+        """ : """
+        fn main() {
+            let name = "Ferris";
+            let age = 8;
+            println!("Hello, {name}! You are {age} years old.");
+        }
+
+        """
     }
-
-    """
 
     var code: String {
         didSet { if code != oldValue { progress.playground = code } }
@@ -26,9 +36,19 @@ final class Playground {
     private var ranCode: String?
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    init(progress: ProgressStore) {
+    init(progress: ProgressStore, language: AppLanguage) {
         self.progress = progress
-        code = progress.playground ?? Self.starter
+        self.language = language
+        code = progress.playground ?? Self.starter(language)
+    }
+
+    /// Depois da troca de idioma: o código salvo no arquivo do outro idioma, ou o inicial dele.
+    func reload(language: AppLanguage) {
+        task?.cancel()
+        self.language = language
+        code = progress.playground ?? Self.starter(language)
+        outcome = nil
+        running = false
     }
 
     func run() {
@@ -54,7 +74,7 @@ final class Playground {
 
     func reset() {
         task?.cancel()
-        code = Self.starter
+        code = Self.starter(language)
         outcome = nil
         running = false
     }
@@ -71,8 +91,54 @@ final class Playground {
     }
 
     /// Exemplos curtos para começar, no painel.
-    static let samples: [(title: String, code: String)] = [
-        ("Olá, mundo", starter),
+    static func samples(_ language: AppLanguage) -> [(title: String, code: String)] {
+        language == .pt ? portugueseSamples : englishSamples
+    }
+
+    static let englishSamples: [(title: String, code: String)] = [
+        ("Hello, world", starter(.en)),
+        ("A loop with a value", """
+        fn main() {
+            let mut n = 27u64;
+            let mut steps = 0;
+            let end = loop {
+                if n == 1 {
+                    break steps;
+                }
+                n = if n % 2 == 0 { n / 2 } else { 3 * n + 1 };
+                steps += 1;
+            };
+            println!("Collatz of 27 reaches 1 in {end} steps");
+        }
+
+        """),
+        ("Move and borrow", """
+        fn size(s: &String) -> usize {
+            s.len()
+        }
+
+        fn main() {
+            let a = String::from("rustacean");
+            let n = size(&a); // borrows: a is still valid
+            let b = a;        // moves: a is no longer valid
+            println!("{b} has {n} bytes");
+            // println!("{a}"); // uncomment this line and read error E0382
+        }
+
+        """),
+        ("A panic at run time", """
+        fn main() {
+            let v = vec![10, 20, 30];
+            let i = v.len();
+            println!("the last one is {}", v[i - 1]);
+            println!("and after it comes {}", v[i]);
+        }
+
+        """),
+    ]
+
+    static let portugueseSamples: [(title: String, code: String)] = [
+        ("Olá, mundo", starter(.pt)),
         ("Laço com valor", """
         fn main() {
             let mut n = 27u64;
@@ -136,40 +202,42 @@ struct PlaygroundView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button { playground.run() } label: {
                     HStack(spacing: 6) {
-                        Label("Executar", systemImage: "play.fill").labelStyle(.titleAndIcon)
+                        Label(app.t("Run", "Executar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
                         KeyHint(keys: "⌘↩")
                     }
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
                 .disabled(app.runner == nil)
-                .accessibilityLabel("Executar")
-                .help("Compilar e rodar main.rs (⌘↩)")
+                .accessibilityLabel(app.t("Run", "Executar"))
+                .help(app.t("Compile and run main.rs (⌘↩)", "Compilar e rodar main.rs (⌘↩)"))
             }
         }
         .focusedSceneValue(\.playground, playground)
         .onChange(of: playground.outcome.map { $0.compiled }) { _, compiled in
             guard let compiled else { return }
-            AccessibilityNotification.Announcement(compiled ? "Programa executado." : "Não compilou.").post()
+            AccessibilityNotification.Announcement(compiled
+                ? app.t("Program ran.", "Programa executado.")
+                : app.t("Did not compile.", "Não compilou.")).post()
         }
     }
 
     private var header: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                LabelText("main.rs · edição \(Toolchain.edition)", color: Theme.link)
-                Text("Rascunho").font(Theme.screenTitle).foregroundStyle(Theme.text)
+                LabelText(app.t("main.rs · edition \(Toolchain.edition)", "main.rs · edição \(Toolchain.edition)"), color: Theme.link)
+                Text(app.t("Playground", "Rascunho")).font(Theme.screenTitle).foregroundStyle(Theme.text)
             }
             Spacer(minLength: 12)
             if app.playground.running {
-                Pill(text: "Compilando", symbol: "circle.dotted")
+                Pill(text: app.t("Compiling", "Compilando"), symbol: "circle.dotted")
             } else if let outcome = app.playground.outcome {
                 if !outcome.compiled {
-                    Pill(text: "Não compila", color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+                    Pill(text: app.t("Doesn't compile", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
                 } else if outcome.panic != nil {
-                    Pill(text: "Pânico", color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+                    Pill(text: app.t("Panic", "Pânico"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
                 } else {
-                    Pill(text: "Executado", color: Theme.pass, symbol: "checkmark")
+                    Pill(text: app.t("Ran", "Executado"), color: Theme.pass, symbol: "checkmark")
                 }
             }
         }
@@ -187,10 +255,11 @@ struct PlaygroundView: View {
             }
             .opacity(app.playground.running ? 0.55 : 1)
         } else if app.playground.running {
-            ProgressView("Compilando…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView(app.t("Compiling…", "Compilando…")).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            EmptyState(symbol: "play.circle", title: "Escreva e execute",
-                       text: "Use Executar (⌘↩). O rustc compila main.rs na edição \(Toolchain.edition) e a saída aparece aqui.")
+            EmptyState(symbol: "play.circle", title: app.t("Write and run", "Escreva e execute"),
+                       text: app.t("Use Run (⌘↩). rustc compiles main.rs with edition \(Toolchain.edition) and the output shows up here.",
+                                   "Use Executar (⌘↩). O rustc compila main.rs na edição \(Toolchain.edition) e a saída aparece aqui."))
         }
     }
 }
@@ -203,12 +272,14 @@ struct PlaygroundInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Rascunho").font(Theme.panelTitle)
-                    MarkdownText(text: "Um arquivo só, com `fn main`, para testar uma ideia, rodar um exemplo de capítulo ou provocar o compilador de propósito. O código fica salvo entre uma abertura e outra.", size: 13.5)
+                    Text(app.t("Playground", "Rascunho")).font(Theme.panelTitle)
+                    MarkdownText(text: app.t(
+                        "A single file with `fn main`, to try an idea, run a chapter example or provoke the compiler on purpose. The code is saved between launches.",
+                        "Um arquivo só, com `fn main`, para testar uma ideia, rodar um exemplo de capítulo ou provocar o compilador de propósito. O código fica salvo entre uma abertura e outra."), size: 13.5)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    LabelText("Exemplos").padding(.bottom, 6)
-                    ForEach(Playground.samples, id: \.title) { sample in
+                    LabelText(app.t("Examples", "Exemplos")).padding(.bottom, 6)
+                    ForEach(Playground.samples(app.language), id: \.title) { sample in
                         Button { load(sample.code) } label: {
                             HStack {
                                 Image(systemName: "doc.text").foregroundStyle(Theme.secondary)
@@ -223,32 +294,39 @@ struct PlaygroundInspector: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    LabelText("Como roda")
-                    MarkdownText(text: """
+                    LabelText(app.t("How it runs", "Como roda"))
+                    MarkdownText(text: app.t("""
+                    - Compiled in debug mode: integer overflow and an index past the end of a vector become a `panic!`, as with `cargo run`.
+                    - No `Cargo.toml`: only the standard library, no outside crates.
+                    - No input: `stdin` is empty.
+                    - The program is stopped after \(RustRunner.runTimeLimit.components.seconds) s.
+                    """, """
                     - Compilado em modo de depuração: estouro de inteiro e índice fora do vetor viram `panic!`, como no `cargo run`.
                     - Sem `Cargo.toml`: só a biblioteca padrão, nada de crates de fora.
                     - Sem entrada: `stdin` chega vazio.
                     - O programa é interrompido depois de \(RustRunner.runTimeLimit.components.seconds) s.
-                    """, size: 13)
+                    """), size: 13)
                 }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .confirmationDialog("Trocar o código do Rascunho?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
-            Button("Trocar", role: .destructive) {
+        .confirmationDialog(app.t("Replace the Playground code?", "Trocar o código do Rascunho?"), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
+            Button(app.t("Replace", "Trocar"), role: .destructive) {
                 if let pending { app.playground.open(pending) }
                 pending = nil
             }
         } message: {
-            Text("O que está no editor dá lugar ao exemplo.")
+            Text(app.t("What is in the editor is replaced by the example.", "O que está no editor dá lugar ao exemplo."))
         }
     }
 
     private func load(_ code: String) {
         let current = app.playground.code
-        let isSample = current == Playground.starter || Playground.samples.contains { $0.code == current }
+        let isSample = AppLanguage.allCases.contains { language in
+            current == Playground.starter(language) || Playground.samples(language).contains { $0.code == current }
+        }
         if isSample { app.playground.open(code) } else { pending = code }
     }
 }

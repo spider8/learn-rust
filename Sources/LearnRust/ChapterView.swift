@@ -36,9 +36,9 @@ struct ChapterView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                LabelText("Capítulo \(chapter.number) de \(app.course.chapters.count)", color: Theme.link)
+                LabelText(app.t("Chapter \(chapter.number) of \(app.course.chapters.count)", "Capítulo \(chapter.number) de \(app.course.chapters.count)"), color: Theme.link)
                 if app.progress.isRead(chapter.id) {
-                    Pill(text: "Lido", color: Theme.pass, symbol: "checkmark")
+                    Pill(text: app.t("Read", "Lido"), color: Theme.pass, symbol: "checkmark")
                 }
             }
             .frame(height: 20)
@@ -63,7 +63,7 @@ struct ChapterView: View {
         VStack(alignment: .leading, spacing: 14) {
             Divider().padding(.top, 32 * scale)
             if !chapter.exercises.isEmpty {
-                Text("Pratique")
+                Text(app.t("Practice", "Pratique"))
                     .font(.system(size: 20 * scale, weight: .bold))
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
@@ -77,7 +77,7 @@ struct ChapterView: View {
             }
             if let next = nextChapter {
                 Button { app.route = .chapter(next.id) } label: {
-                    Label("Próximo capítulo: \(next.title)", systemImage: "arrow.right")
+                    Label(app.t("Next chapter: ", "Próximo capítulo: ") + next.title, systemImage: "arrow.right")
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -112,7 +112,7 @@ private struct ExerciseLink: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(exercise.title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
-                    Text("\(exercise.kind.label) · \(exercise.concept)")
+                    Text("\(exercise.kind.label(app.language)) · \(exercise.concept)")
                         .font(.callout)
                         .foregroundStyle(Theme.secondary)
                         .lineLimit(1)
@@ -125,7 +125,7 @@ private struct ExerciseLink: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(exercise.title), \(saved.solved ? "resolvido" : exercise.kind.label)")
+        .accessibilityLabel("\(exercise.title), " + (saved.solved ? app.t("solved", "resolvido") : exercise.kind.label(app.language)))
     }
 }
 
@@ -141,14 +141,14 @@ struct ChapterInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 2) {
-                    LabelText("Neste capítulo").padding(.bottom, 6)
+                    LabelText(app.t("In this chapter", "Neste capítulo")).padding(.bottom, 6)
                     ForEach(headings, id: \.self) { heading in
                         row(heading) { app.readingJump = heading }
                     }
                 }
                 if !chapter.exercises.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
-                        LabelText("Exercícios · \(app.solvedCount(in: chapter)) de \(chapter.exercises.count)").padding(.bottom, 6)
+                        LabelText(app.t("Exercises · \(app.solvedCount(in: chapter)) of \(chapter.exercises.count)", "Exercícios · \(app.solvedCount(in: chapter)) de \(chapter.exercises.count)")).padding(.bottom, 6)
                         ForEach(chapter.exercises) { exercise in
                             row(exercise.title, done: app.progress.progress(exercise.id).solved) {
                                 app.route = .exercise(exercise.id)
@@ -157,8 +157,10 @@ struct ChapterInspector: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    LabelText("Os exemplos")
-                    MarkdownText(text: "Cada bloco de Rust tem **Executar**: o rustc da sua máquina compila e roda ali mesmo. Os que não compilam de propósito mostram o erro, que é o assunto. Para mexer num exemplo, abra-o no Rascunho.", size: 13)
+                    LabelText(app.t("The examples", "Os exemplos"))
+                    MarkdownText(text: app.t(
+                        "Every Rust block has **Run**: the rustc on your machine compiles and runs it right there. The ones that fail to compile on purpose show the error, which is the point. To play with an example, open it in the Playground.",
+                        "Cada bloco de Rust tem **Executar**: o rustc da sua máquina compila e roda ali mesmo. Os que não compilam de propósito mostram o erro, que é o assunto. Para mexer num exemplo, abra-o no Rascunho."), size: 13)
                 }
             }
             .padding(16)
@@ -179,7 +181,7 @@ struct ChapterInspector: View {
                     Image(systemName: "checkmark")
                         .font(.callout.weight(.semibold))
                         .foregroundStyle(Theme.pass)
-                        .accessibilityLabel("resolvido")
+                        .accessibilityLabel(app.t("solved", "resolvido"))
                 }
             }
             .padding(.vertical, 4)

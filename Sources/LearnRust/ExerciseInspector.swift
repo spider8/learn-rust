@@ -14,13 +14,13 @@ struct ExerciseInspector: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
-                        LabelText(exercise.kind.label)
+                        LabelText(exercise.kind.label(app.language))
                         Text(exercise.title).font(Theme.panelTitle)
                         MarkdownText(text: exercise.summary, size: 13.5)
                     }
                     if !exercise.forbidden.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            LabelText("Sem usar")
+                            LabelText(app.t("Without", "Sem usar"))
                             ForEach(exercise.forbidden, id: \.word) { rule in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Image(systemName: "nosign").foregroundStyle(Theme.fail).accessibilityHidden(true)
@@ -33,7 +33,7 @@ struct ExerciseInspector: View {
                     }
                     if !exercise.testCases.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            LabelText("Os testes conferem")
+                            LabelText(app.t("The tests check", "Os testes conferem"))
                             ForEach(exercise.testCases, id: \.function) { test in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text("•").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
@@ -45,7 +45,7 @@ struct ExerciseInspector: View {
                     if !exercise.hints.isEmpty { hints }
                     if let chapter = app.course.chapter(id: exercise.chapter) {
                         VStack(alignment: .leading, spacing: 8) {
-                            LabelText("Do capítulo")
+                            LabelText(app.t("From the chapter", "Do capítulo"))
                             Button { app.route = .chapter(chapter.id) } label: {
                                 Label("\(chapter.number). \(chapter.title)", systemImage: "book")
                             }
@@ -68,10 +68,10 @@ struct ExerciseInspector: View {
         let hints = session.exercise.hints
         let shown = min(session.progress.hintsShown, hints.count)
         return VStack(alignment: .leading, spacing: 8) {
-            LabelText("Dicas")
+            LabelText(app.t("Hints", "Dicas"))
             ForEach(0..<shown, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 4) {
-                    LabelText("Dica \(i + 1)", color: Theme.warn)
+                    LabelText(app.t("Hint \(i + 1)", "Dica \(i + 1)"), color: Theme.warn)
                     MarkdownText(text: hints[i], size: 13)
                 }
                 .padding(10)
@@ -83,15 +83,15 @@ struct ExerciseInspector: View {
             HStack(spacing: 10) {
                 if shown < hints.count {
                     Button { withAnimation(motion) { session.showNextHint() } } label: {
-                        Label(shown == 0 ? "Mostrar uma dica" : "Mais uma dica", systemImage: "lightbulb")
+                        Label(shown == 0 ? app.t("Show a Hint", "Mostrar uma dica") : app.t("Another Hint", "Mais uma dica"), systemImage: "lightbulb")
                     }
-                    Text("\(shown + 1) de \(hints.count)").font(.subheadline).foregroundStyle(Theme.secondary)
+                    Text(app.t("\(shown + 1) of \(hints.count)", "\(shown + 1) de \(hints.count)")).font(.subheadline).foregroundStyle(Theme.secondary)
                 } else if session.exercise.kind != .predict {
-                    Button { session.requestSolution() } label: { Label("Ver a solução", systemImage: "eye") }
+                    Button { session.requestSolution() } label: { Label(app.t("See the Solution", "Ver a solução"), systemImage: "eye") }
                 }
                 Spacer()
                 if shown > 0 {
-                    Button("Esconder as dicas") { withAnimation(motion) { session.hideHints() } }
+                    Button(app.t("Hide Hints", "Esconder as dicas")) { withAnimation(motion) { session.hideHints() } }
                         .buttonStyle(.link)
                         .font(.callout)
                 }

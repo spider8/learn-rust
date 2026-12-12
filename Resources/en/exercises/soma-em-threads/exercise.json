@@ -1,0 +1,12 @@
+{
+  "title": "Splitting the work",
+  "concept": "spawn, join and Arc<Mutex<T>>",
+  "kind": "write",
+  "summary": "Two functions with threads:\n\n- `sum_in_parts(numbers, parts)`: splits the list into at most `parts` chunks, sums each one on its own thread and adds up the results;\n- `count_together(threads, times)`: creates `threads` threads, and each one adds one to a shared counter `times` times. The result is the total.",
+  "hints": [
+    "`numbers.chunks(size)` gives you the chunks. The size that splits the list into at most `parts` chunks is `numbers.len().div_ceil(parts)`, which can't be zero: use `.max(1)`.",
+    "Each thread needs ownership of its chunk: `let chunk = chunk.to_vec();` and `thread::spawn(move || chunk.iter().sum::<i64>())`. Keep the `JoinHandle`s in a `Vec` and add up the `join().unwrap()` results.",
+    "To count, `Arc::new(Mutex::new(0))`, one `Arc::clone` per thread and `*counter.lock().unwrap() += 1` inside it. Wait for all of them with `join` before reading the total."
+  ],
+  "file": "split_the_work"
+}

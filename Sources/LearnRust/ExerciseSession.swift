@@ -71,17 +71,22 @@ final class ExerciseSession {
     /// O resultado da última rodada numa frase, para o painel e para o VoiceOver.
     var resultText: String? {
         guard finishedOnce, !running else { return nil }
+        let t = app.t
         if let errors = compileErrors {
             let count = errors.filter { $0.level == .error }.count
-            return count == 1 ? "O arquivo não compila: 1 erro." : "O arquivo não compila: \(count) erros."
+            return count == 1
+                ? t("The file doesn't compile: 1 error.", "O arquivo não compila: 1 erro.")
+                : t("The file doesn't compile: \(count) errors.", "O arquivo não compila: \(count) erros.")
         }
         if let violations {
-            let words = Set(violations.map(\.word)).sorted().joined(separator: " e ")
-            return "O código usa \(words), que este exercício proíbe."
+            let words = Set(violations.map(\.word)).sorted().joined(separator: t(" and ", " e "))
+            return t("The code uses \(words), which this exercise forbids.", "O código usa \(words), que este exercício proíbe.")
         }
-        if failure != nil { return "Os testes não rodaram." }
-        if allPassed { return total == 1 ? "O teste passou." : "Todos os \(total) testes passaram." }
-        return "\(passedCount) de \(total) testes passaram."
+        if failure != nil { return t("The tests did not run.", "Os testes não rodaram.") }
+        if allPassed {
+            return total == 1 ? t("The test passed.", "O teste passou.") : t("All \(total) tests passed.", "Todos os \(total) testes passaram.")
+        }
+        return t("\(passedCount) of \(total) tests passed.", "\(passedCount) de \(total) testes passaram.")
     }
 
     // MARK: Navegação

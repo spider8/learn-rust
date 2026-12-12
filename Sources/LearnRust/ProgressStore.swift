@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import RustCore
 
 /// O que fica salvo de cada exercício.
 struct ExerciseProgress: Codable, Equatable {
@@ -48,26 +49,44 @@ struct SavedState: Codable {
     }
 }
 
-/// Progresso em ~/Library/Application Support/LearnRust/progresso.json.
+/// Progresso em ~/Library/Application Support/LearnRust/, um arquivo por idioma: o código do
+/// aluno é escrito sobre o arquivo inicial daquele idioma, com os nomes dele. O português ficou
+/// com o nome de sempre, `progresso.json`, para o progresso de antes do inglês continuar valendo.
 @MainActor
 @Observable
 final class ProgressStore {
     private(set) var state: SavedState
-    private let url: URL
+    private var url: URL
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
-    init(url: URL = ProgressStore.defaultURL) {
+    init(url: URL) {
         self.url = url
-        if let data = try? Data(contentsOf: url), let saved = try? JSONDecoder().decode(SavedState.self, from: data) {
-            state = saved
-        } else {
-            state = SavedState()
-        }
+        state = Self.read(url)
     }
 
-    static var defaultURL: URL {
+    static func defaultURL(for language: AppLanguage) -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("LearnRust/progresso.json")
+        return base.appendingPathComponent("LearnRust/" + language.t("progress-en.json", "progresso.json"))
+    }
+
+    private static func read(_ url: URL) -> SavedState {
+        guard let data = try? Data(contentsOf: url), let saved = try? JSONDecoder().decode(SavedState.self, from: data) else {
+            return SavedState()
+        }
+        return saved
+    }
+
+    /// Troca de arquivo na troca de idioma. O que estava para ser gravado no arquivo anterior é
+    /// gravado agora: a gravação adiada seria cancelada pela primeira do arquivo novo.
+    func switchFile(to next: URL) {
+        guard next != url else { return }
+        if saveTask != nil {
+            saveTask?.cancel()
+            saveTask = nil
+            Self.write(state, to: url)
+        }
+        url = next
+        state = Self.read(next)
     }
 
     func progress(_ id: String) -> ExerciseProgress { state.exercises[id] ?? ExerciseProgress() }
@@ -115,8 +134,13 @@ final class ProgressStore {
         saveTask = Task { [state, url] in
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
+            Self.write(state, to: url)
+            self.saveTask = nil
         }
+    }
+
+    private static func write(_ state: SavedState, to url: URL) {
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
     }
 }

@@ -1,14 +1,15 @@
 import SwiftUI
 import RustCore
 
-/// Uma mensagem do compilador: o que ele disse, o trecho como no terminal, a explicação em
-/// português quando o código do erro é conhecido e o caminho até a linha.
+/// Uma mensagem do compilador: o que ele disse, o trecho como no terminal, a explicação curta
+/// do glossário quando o código do erro é conhecido e o caminho até a linha.
 struct DiagnosticCard: View {
     let diagnostic: Diagnostic
     /// O arquivo do aluno: só as linhas dele levam ao editor.
     var file: String?
     var onReveal: ((Int) -> Void)?
     @Environment(\.textScale) private var scale
+    @Environment(\.appLanguage) private var lang
     @State private var showingExplanation = false
 
     var body: some View {
@@ -25,7 +26,7 @@ struct DiagnosticCard: View {
                     .textSelection(.enabled)
                 Spacer(minLength: 0)
             }
-            if let entry = ErrorGlossary.entry(diagnostic.code) {
+            if let entry = ErrorGlossary.entry(diagnostic.code, in: lang) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.title).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
                     MarkdownText(text: entry.text, size: 13)
@@ -37,11 +38,11 @@ struct DiagnosticCard: View {
             }
             HStack(spacing: 14) {
                 if let file, let line = diagnostic.line(in: file), let onReveal {
-                    Button("Ir para a linha \(line)") { onReveal(line) }
+                    Button(lang.t("Go to Line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
                 }
                 if diagnostic.explanation != nil, let code = diagnostic.code {
                     Button("rustc --explain \(code)") { showingExplanation = true }
-                        .help("A explicação completa do compilador, em inglês")
+                        .help(lang.t("The compiler's full explanation", "A explicação completa do compilador, em inglês"))
                 }
             }
             .buttonStyle(.link)
@@ -57,10 +58,11 @@ struct DiagnosticCard: View {
 
     private var heading: String {
         switch diagnostic.level {
-        case .error: diagnostic.code.map { "erro[\($0)]" } ?? "erro"
-        case .warning: "aviso"
-        case .note: "nota"
-        case .help: "ajuda"
+        // Em inglês, as mesmas palavras que o rustc escreve no terminal.
+        case .error: diagnostic.code.map { lang.t("error[\($0)]", "erro[\($0)]") } ?? lang.t("error", "erro")
+        case .warning: lang.t("warning", "aviso")
+        case .note: lang.t("note", "nota")
+        case .help: lang.t("help", "ajuda")
         case .failureNote, .other: "rustc"
         }
     }
@@ -92,6 +94,7 @@ struct RenderedText: View {
 /// A explicação longa de um código de erro, a mesma do `rustc --explain`.
 private struct ExplanationSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appLanguage) private var lang
     let code: String
     let text: String
 
@@ -100,7 +103,7 @@ private struct ExplanationSheet: View {
             VStack(alignment: .leading, spacing: 3) {
                 LabelText("rustc --explain")
                 Text(code).font(.title2.weight(.semibold).monospaced()).foregroundStyle(Theme.text)
-                if let entry = ErrorGlossary.entry(code) {
+                if let entry = ErrorGlossary.entry(code, in: lang) {
                     Text(entry.title).foregroundStyle(Theme.secondary)
                 }
             }
@@ -110,9 +113,9 @@ private struct ExplanationSheet: View {
                     .padding(.trailing, 8)
             }
             HStack {
-                Text("Texto do próprio compilador, em inglês.").font(.callout).foregroundStyle(Theme.secondary)
+                Text(lang.t("The compiler's own text.", "Texto do próprio compilador, em inglês.")).font(.callout).foregroundStyle(Theme.secondary)
                 Spacer()
-                Button("Fechar") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(lang.t("Close", "Fechar")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)

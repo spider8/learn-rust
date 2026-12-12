@@ -65,12 +65,15 @@ public actor RustRunner {
     public static let testTimeLimit: Duration = .seconds(3)
     public static let runTimeLimit: Duration = .seconds(5)
     static let compileTimeLimit: Duration = .seconds(60)
-    /// Nome do módulo de testes e do arquivo dele.
-    public static let testModule = "testes"
+    /// O idioma das mensagens do próprio app (pasta temporária, prazo); as do rustc são as dele.
+    public let language: AppLanguage
 
-    public init(toolchain: Toolchain) {
+    public init(toolchain: Toolchain, language: AppLanguage = .en) {
         self.toolchain = toolchain
+        self.language = language
     }
+
+    private func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
     // MARK: Exercícios
 
@@ -80,37 +83,42 @@ public actor RustRunner {
         let violations = exercise.violations(in: code)
         if !violations.isEmpty { return .rejected(violations) }
         let dir: URL
-        do { dir = try makeWorkDirectory() } catch { return .failed("Não deu para criar a pasta temporária: \(error.localizedDescription)") }
+        do { dir = try makeWorkDirectory() } catch { return .failed(t("Could not create the temporary folder: ", "Não deu para criar a pasta temporária: ") + error.localizedDescription) }
         defer { try? FileManager.default.removeItem(at: dir) }
 
         // O módulo de testes entra por `#[path]` numa linha no fim: as linhas do aluno ficam com
-        // os mesmos números, e um erro nos testes aponta para `testes.rs`.
+        // os mesmos números, e um erro nos testes aponta para `testes.rs` (`tests.rs` no inglês).
+        let module = exercise.testModule
         let source = code + (code.hasSuffix("\n") ? "" : "\n")
-            + "#[cfg(test)] #[path = \"\(Self.testModule).rs\"] mod \(Self.testModule);\n"
+            + "#[cfg(test)] #[path = \"\(module).rs\"] mod \(module);\n"
         let binary = dir.appendingPathComponent("testes-bin")
         do {
             try source.write(to: dir.appendingPathComponent(exercise.fileName), atomically: true, encoding: .utf8)
-            try exercise.tests.write(to: dir.appendingPathComponent(Self.testModule + ".rs"), atomically: true, encoding: .utf8)
+            try exercise.tests.write(to: dir.appendingPathComponent(module + ".rs"), atomically: true, encoding: .utf8)
         } catch {
-            return .failed("Não deu para gravar o código: \(error.localizedDescription)")
+            return .failed(t("Could not save the code: ", "Não deu para gravar o código: ") + error.localizedDescription)
         }
 
         let compile: ProcessResult
         do {
             compile = try await rustc(["--test", exercise.fileName, "-o", binary.path], in: dir)
         } catch {
-            return .failed("Não deu para abrir o rustc em \(toolchain.rustc.path): \(error.localizedDescription)")
+            return .failed(t("Could not open rustc at \(toolchain.rustc.path): ", "Não deu para abrir o rustc em \(toolchain.rustc.path): ") + error.localizedDescription)
         }
         let diagnostics = Diagnostic.parse(compile.stderr)
-        if compile.timedOut { return .failed("O rustc passou de \(Self.compileTimeLimit.seconds) s e foi interrompido.") }
+        if compile.timedOut {
+            let limit = Self.compileTimeLimit.seconds
+            return .failed(t("rustc took longer than \(limit) s and was stopped.", "O rustc passou de \(limit) s e foi interrompido."))
+        }
         guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
             let errors = diagnostics.filter { $0.level == .error }
-            return errors.isEmpty ? .failed(compile.stderr.isEmpty ? "O rustc falhou sem dizer por quê." : compile.stderr) : .compileFailed(diagnostics)
+            return errors.isEmpty ? .failed(compile.stderr.isEmpty ? t("rustc failed without saying why.", "O rustc falhou sem dizer por quê.") : compile.stderr) : .compileFailed(diagnostics)
         }
 
+        let language = language
         let results = await withTaskGroup(of: TestResult.self) { group in
             for (i, test) in exercise.testCases.enumerated() {
-                group.addTask { await Self.runTest(binary, index: i, test: test, in: dir) }
+                group.addTask { await Self.runTest(binary, index: i, test: test, module: module, in: dir, language: language) }
             }
             var all: [TestResult] = []
             for await result in group { all.append(result) }
@@ -119,13 +127,13 @@ public actor RustRunner {
         return .ran(results, warnings: diagnostics.filter { $0.level == .warning })
     }
 
-    static func runTest(_ binary: URL, index: Int, test: TestCase, in dir: URL) async -> TestResult {
-        let name = "\(testModule)::\(test.function)"
+    static func runTest(_ binary: URL, index: Int, test: TestCase, module: String, in dir: URL, language: AppLanguage) async -> TestResult {
+        let name = "\(module)::\(test.function)"
         let result = try? await ProcessRunner.run(binary, arguments: ["--exact", name, "--test-threads", "1"],
                                                   in: dir, environment: ["RUST_BACKTRACE": "0"], timeout: testTimeLimit,
                                                   outputLimit: 64 * 1024)
         guard let result else {
-            return TestResult(index: index, test: test, outcome: .failed, message: "O teste não abriu.", left: nil, right: nil,
+            return TestResult(index: index, test: test, outcome: .failed, message: language.t("The test did not start.", "O teste não abriu."), left: nil, right: nil,
                               location: nil, output: "")
         }
         if result.timedOut {
@@ -135,7 +143,8 @@ public actor RustRunner {
         if result.status == 0, result.stdout.contains("test \(name) ... ok") {
             return TestResult(index: index, test: test, outcome: .passed, message: nil, left: nil, right: nil, location: nil, output: "")
         }
-        let failure = TestOutput.failure(stdout: result.stdout, stderr: result.stderr, test: name, status: result.status)
+        let failure = TestOutput.failure(stdout: result.stdout, stderr: result.stderr, test: name, status: result.status,
+                                         language: language)
         return TestResult(index: index, test: test, outcome: .failed, message: failure.message, left: failure.left,
                           right: failure.right, location: failure.location, output: failure.output)
     }
@@ -148,7 +157,7 @@ public actor RustRunner {
         let clock = ContinuousClock()
         let start = clock.now
         guard let dir = try? makeWorkDirectory() else {
-            return RunOutcome(diagnostics: [Self.appError("Não deu para criar a pasta temporária.")], process: nil,
+            return RunOutcome(diagnostics: [Self.appError(t("Could not create the temporary folder.", "Não deu para criar a pasta temporária."))], process: nil,
                               compileTime: .zero, panic: nil)
         }
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -160,7 +169,9 @@ public actor RustRunner {
             let compileTime = clock.now - start
             guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
                 let shown = diagnostics.contains { $0.level == .error } ? diagnostics
-                    : diagnostics + [Self.appError(compile.timedOut ? "O rustc passou do prazo." : "O rustc falhou sem dizer por quê.")]
+                    : diagnostics + [Self.appError(compile.timedOut
+                        ? t("rustc ran out of time.", "O rustc passou do prazo.")
+                        : t("rustc failed without saying why.", "O rustc falhou sem dizer por quê."))]
                 return RunOutcome(diagnostics: shown, process: nil, compileTime: compileTime, panic: nil)
             }
             let process = try await ProcessRunner.run(binary, in: dir, environment: ["RUST_BACKTRACE": "0"],
@@ -168,7 +179,7 @@ public actor RustRunner {
             return RunOutcome(diagnostics: diagnostics, process: process, compileTime: compileTime,
                               panic: TestOutput.panic(in: process.stderr))
         } catch {
-            return RunOutcome(diagnostics: [Self.appError("Não deu para rodar o rustc: \(error.localizedDescription)")],
+            return RunOutcome(diagnostics: [Self.appError(t("Could not run rustc: ", "Não deu para rodar o rustc: ") + error.localizedDescription)],
                               process: nil, compileTime: clock.now - start, panic: nil)
         }
     }
@@ -230,12 +241,13 @@ enum TestOutput {
         return text.isEmpty ? nil : text
     }
 
-    static func failure(stdout: String, stderr: String, test: String, status: Int32) -> Failure {
+    static func failure(stdout: String, stderr: String, test: String, status: Int32, language: AppLanguage = .en) -> Failure {
         guard let section = section(stdout, test: test) else {
             // O processo morreu antes do resumo: estouro de pilha, abort, sinal.
             let message = stderr.contains("has overflowed its stack")
-                ? "Estouro de pilha: provavelmente uma recursão sem caso base."
-                : "O teste terminou de forma anormal (código \(status))." + (stderr.isEmpty ? "" : "\n" + stderr.trimmingCharacters(in: .whitespacesAndNewlines))
+                ? language.t("Stack overflow: probably a recursion without a base case.",
+                             "Estouro de pilha: provavelmente uma recursão sem caso base.")
+                : language.t("The test ended abnormally (code \(status)).", "O teste terminou de forma anormal (código \(status)).") + (stderr.isEmpty ? "" : "\n" + stderr.trimmingCharacters(in: .whitespacesAndNewlines))
             return Failure(message: message, output: "")
         }
         guard let panic = panic(in: section) else {

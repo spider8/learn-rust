@@ -19,17 +19,28 @@ let toolchain: Toolchain? = Toolchain.candidates().lazy.compactMap { url -> Tool
     guard process.terminationStatus == 0, version.hasPrefix("rustc ") else { return nil }
     return Toolchain(rustc: url, version: version.trimmingCharacters(in: .whitespacesAndNewlines))
 }.first
-let course = try! Course.load(from: Course.resourceDirectory)
+/// O curso nos dois idiomas. Cada teste que olha o conteúdo roda nos dois.
+let courses: [AppLanguage: Course] = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map {
+    ($0, try! Course.load(from: Course.resourceDirectory, language: $0))
+})
+let course = courses[.pt]!
+let allExercises = AppLanguage.allCases.flatMap { courses[$0]!.exercises }
 /// Os exercícios com arquivo para escrever e testes para passar; os de previsão ficam de fora.
-let graded = course.exercises.filter { $0.kind != .predict }
-let predictions = course.exercises.filter { $0.kind == .predict }
+let graded = allExercises.filter { $0.kind != .predict }
+let predictions = allExercises.filter { $0.kind == .predict }
+
+extension Exercise {
+    /// `en/forno`: o mesmo id existe nos dois idiomas.
+    var tag: String { (testModule == "tests" ? "en/" : "pt/") + id }
+    var language: AppLanguage { testModule == "tests" ? .en : .pt }
+}
 
 @Suite struct CourseLoading {
     @Test func everyExerciseHasTests() throws {
         #expect(!course.exercises.isEmpty)
         for exercise in graded {
-            #expect(!exercise.testCases.isEmpty, "\(exercise.id) sem testes")
-            #expect(!exercise.hints.isEmpty, "\(exercise.id) sem dicas")
+            #expect(!exercise.testCases.isEmpty, "\(exercise.tag) sem testes")
+            #expect(!exercise.hints.isEmpty, "\(exercise.tag) sem dicas")
         }
         for exercise in predictions {
             let prediction = try #require(exercise.prediction)
@@ -49,8 +60,10 @@ let predictions = course.exercises.filter { $0.kind == .predict }
     }
 
     @Test func exerciseIdsAreUnique() {
-        let ids = course.exercises.map(\.id)
-        #expect(Set(ids).count == ids.count)
+        for course in courses.values {
+            let ids = course.exercises.map(\.id)
+            #expect(Set(ids).count == ids.count)
+        }
     }
 
     @Test func testNamesComeFromDocComments() {
@@ -77,11 +90,11 @@ let predictions = course.exercises.filter { $0.kind == .predict }
         let runner = RustRunner(toolchain: toolchain!)
         let outcome = await runner.test(exercise, code: exercise.solution)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("\(exercise.id): a solução não rodou: \(outcome)")
+            Issue.record("\(exercise.tag): a solução não rodou: \(outcome)")
             return
         }
         for result in results where !result.passed {
-            Issue.record("\(exercise.id) · \(result.test.title): \(result.message ?? "") \(result.left ?? "") \(result.right ?? "")")
+            Issue.record("\(exercise.tag) · \(result.test.title): \(result.message ?? "") \(result.left ?? "") \(result.right ?? "")")
         }
     }
 
@@ -92,41 +105,59 @@ let predictions = course.exercises.filter { $0.kind == .predict }
         let outcome = await runner.test(exercise, code: exercise.starter)
         switch outcome {
         case .compileFailed(let errors):
-            #expect(exercise.kind == .fix, "\(exercise.id): o código inicial de um exercício de escrever deve compilar")
+            #expect(exercise.kind == .fix, "\(exercise.tag): o código inicial de um exercício de escrever deve compilar")
             // O código citado no conceito é o primeiro erro, e uma dica que diz "O E0xxx diz…" fala
             // de um erro que o código inicial dá (outras dicas podem citar o erro de um conserto errado).
             let codes = errors.compactMap(\.code)
             if let cited = errorCode(in: exercise.concept) {
-                #expect(codes.first == cited, "\(exercise.id): o conceito cita \(cited), o rustc deu \(codes)")
+                #expect(codes.first == cited, "\(exercise.tag): o conceito cita \(cited), o rustc deu \(codes)")
             }
+            // "O E0382 diz…" no português, "E0382 says…" no inglês.
             for hint in exercise.hints {
-                if let match = hint.firstMatch(of: /O (E0\d{3}) diz/) {
-                    let cited = String(match.1)
-                    #expect(codes.contains(cited), "\(exercise.id): uma dica cita \(cited), o rustc deu \(codes)")
+                let match = hint.firstMatch(of: /O (E0\d{3}) diz/)?.1 ?? hint.firstMatch(of: /(E0\d{3}) says/)?.1
+                if let match {
+                    let cited = String(match)
+                    #expect(codes.contains(cited), "\(exercise.tag): uma dica cita \(cited), o rustc deu \(codes)")
                 }
             }
         case .ran(let results, _):
-            #expect(results.contains { !$0.passed }, "\(exercise.id): o código inicial já passa em tudo")
+            #expect(results.contains { !$0.passed }, "\(exercise.tag): o código inicial já passa em tudo")
         case .rejected:
-            #expect(exercise.kind == .refactor, "\(exercise.id): só um exercício de refatorar começa com palavra proibida")
+            #expect(exercise.kind == .refactor, "\(exercise.tag): só um exercício de refatorar começa com palavra proibida")
         case .failed(let message):
-            Issue.record("\(exercise.id): \(message)")
+            Issue.record("\(exercise.tag): \(message)")
         }
     }
 
-    /// Respostas erradas mas plausíveis, em `WrongAnswers/<exercício>/`, não podem passar.
-    @Test(.enabled(if: toolchain != nil)) func wrongAnswersAreRejected() async throws {
+    /// Respostas erradas mas plausíveis, em `WrongAnswers/<idioma>/<exercício>/`, não podem
+    /// passar. As dos dois idiomas têm os mesmos nomes de arquivo e a mesma ideia errada; uma
+    /// resposta inglesa que nem compila não provaria nada, por isso ela precisa compilar sempre
+    /// que a portuguesa compila.
+    @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
+    func wrongAnswersAreRejected(_ language: AppLanguage) async throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("WrongAnswers")
         let runner = RustRunner(toolchain: toolchain!)
         var checked = 0
-        for id in try FileManager.default.contentsOfDirectory(atPath: folder.path) {
-            guard let exercise = course.exercise(id: id) else { continue }
-            let dir = folder.appendingPathComponent(id)
-            for file in try FileManager.default.contentsOfDirectory(atPath: dir.path) where file.hasSuffix(".rs") {
-                let code = try String(contentsOf: dir.appendingPathComponent(file), encoding: .utf8)
+        let dir = folder.appendingPathComponent(language.rawValue)
+        for id in try FileManager.default.contentsOfDirectory(atPath: dir.path) {
+            let exercise = try #require(courses[language]!.exercise(id: id), "WrongAnswers/\(language.rawValue)/\(id) sem exercício")
+            let other = language == .pt ? AppLanguage.en : .pt
+            let mirror = try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("\(other.rawValue)/\(id)").path)
+            let files = try FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent(id).path).filter { $0.hasSuffix(".rs") }
+            #expect(Set(files) == Set(mirror.filter { $0.hasSuffix(".rs") }), "\(id): as respostas erradas dos dois idiomas diferem")
+            for file in files {
+                let code = try String(contentsOf: dir.appendingPathComponent("\(id)/\(file)"), encoding: .utf8)
                 let outcome = await runner.test(exercise, code: code)
-                if case .ran(let results, _) = outcome, results.allSatisfy(\.passed) {
-                    Issue.record("\(id)/\(file) passou em todos os testes")
+                switch outcome {
+                case .ran(let results, _):
+                    let allPassed = results.allSatisfy(\.passed)
+                    #expect(!allPassed, "\(language.rawValue)/\(id)/\(file) passou em todos os testes")
+                case .compileFailed(let errors):
+                    #expect(exercise.kind == .fix, "\(language.rawValue)/\(id)/\(file) nem compila: \(errors.map(\.message))")
+                case .rejected:
+                    break
+                case .failed(let message):
+                    Issue.record("\(language.rawValue)/\(id)/\(file): \(message)")
                 }
                 checked += 1
             }
@@ -143,13 +174,13 @@ let predictions = course.exercises.filter { $0.kind == .predict }
         let outcome = await RustRunner(toolchain: toolchain!).run(exercise.starter, fileName: exercise.fileName)
         if let code = expect.error {
             #expect(outcome.errors.first?.code == code,
-                    "\(exercise.id): esperava \(code), veio \(outcome.errors.map { $0.code ?? $0.message })")
+                    "\(exercise.tag): esperava \(code), veio \(outcome.errors.map { $0.code ?? $0.message })")
         } else {
-            let process = try #require(outcome.process, "\(exercise.id) não compilou: \(outcome.errors.map(\.message))")
+            let process = try #require(outcome.process, "\(exercise.tag) não compilou: \(outcome.errors.map(\.message))")
             if expect.panics == true {
-                #expect(outcome.panic != nil, "\(exercise.id) devia entrar em pânico")
+                #expect(outcome.panic != nil, "\(exercise.tag) devia entrar em pânico")
             } else {
-                #expect(process.stdout == expect.output, "\(exercise.id) imprimiu \(process.stdout.debugDescription)")
+                #expect(process.stdout == expect.output, "\(exercise.tag) imprimiu \(process.stdout.debugDescription)")
                 #expect(process.status == 0)
             }
         }
@@ -162,8 +193,8 @@ func errorCode(in text: String) -> String? {
 }
 
 /// O leitor de capítulos só entende títulos `## `: um `###` ou `#` apareceria como texto.
-@Test func headingsAreSecondLevel() {
-    for chapter in course.chapters {
+@Test(arguments: AppLanguage.allCases) func headingsAreSecondLevel(_ language: AppLanguage) {
+    for chapter in courses[language]!.chapters {
         var inCode = false
         for line in chapter.text.split(separator: "\n", omittingEmptySubsequences: false) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
@@ -176,9 +207,9 @@ func errorCode(in text: String) -> String? {
 }
 
 /// Todo diagrama de memória dos capítulos se lê sem erro.
-@Test func everyMemoryDiagramParses() throws {
+@Test(arguments: AppLanguage.allCases) func everyMemoryDiagramParses(_ language: AppLanguage) throws {
     var parsed = 0
-    for chapter in course.chapters {
+    for chapter in courses[language]!.chapters {
         for example in CodeExample.all(in: chapter.text) where example.language == "memoria" {
             #expect(throws: Never.self, "\(chapter.id)") { try MemoryDiagram(example.display) }
             // Até aqui o bloco cabe ao lado da pilha na janela padrão; passou disso, o leitor
@@ -197,16 +228,19 @@ func errorCode(in text: String) -> String? {
 /// Todo exemplo dos capítulos faz o que o texto promete: compila e roda sem erro, entra em
 /// pânico quando é `should_panic`, e não compila quando é `compile_fail`.
 @Suite(.serialized) struct ChapterExamples {
-    static let examples: [(chapter: String, index: Int, example: CodeExample)] = course.chapters.flatMap { chapter in
-        CodeExample.all(in: chapter.text).enumerated().map { (chapter.id, $0.offset + 1, $0.element) }
+    static func examples(_ language: AppLanguage) -> [(chapter: String, index: Int, example: CodeExample)] {
+        courses[language]!.chapters.flatMap { chapter in
+            CodeExample.all(in: chapter.text).enumerated().map { (chapter.id, $0.offset + 1, $0.element) }
+        }
     }
 
-    @Test(.enabled(if: toolchain != nil)) func everyExampleBehaves() async {
+    @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
+    func everyExampleBehaves(_ language: AppLanguage) async {
         let runner = RustRunner(toolchain: toolchain!)
         var ran = 0
-        for (chapter, index, example) in Self.examples where example.runnable {
+        for (chapter, index, example) in Self.examples(language) where example.runnable {
             let outcome = await runner.run(example.source)
-            let name = "\(chapter), exemplo \(index)"
+            let name = "\(language.rawValue)/\(chapter), exemplo \(index)"
             switch example.mode {
             case .compileFail:
                 #expect(!outcome.compiled, "\(name) devia não compilar")

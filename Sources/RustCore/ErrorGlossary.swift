@@ -1,7 +1,8 @@
 import Foundation
 
-/// Os erros do compilador que mais aparecem para quem começa, explicados em português. A
-/// explicação completa, em inglês, vem do próprio rustc (`Diagnostic.explanation`).
+/// Os erros do compilador que mais aparecem para quem começa, explicados em poucas linhas, em
+/// inglês e em português. A explicação completa, em inglês, vem do próprio rustc
+/// (`Diagnostic.explanation`).
 public enum ErrorGlossary {
     public struct Entry: Sendable, Hashable {
         public let code: String
@@ -10,13 +11,19 @@ public enum ErrorGlossary {
         public let text: String
     }
 
-    public static func entry(_ code: String?) -> Entry? {
-        code.flatMap { entries[$0] }
+    public static func entry(_ code: String?, in language: AppLanguage) -> Entry? {
+        code.flatMap { table(language)[$0] }
     }
 
-    public static var all: [Entry] { entries.values.sorted { $0.code < $1.code } }
+    public static func all(in language: AppLanguage) -> [Entry] {
+        table(language).values.sorted { $0.code < $1.code }
+    }
 
-    static let entries: [String: Entry] = Dictionary(uniqueKeysWithValues: [
+    static func table(_ language: AppLanguage) -> [String: Entry] {
+        language == .pt ? portuguese : english
+    }
+
+    static let portuguese: [String: Entry] = Dictionary(uniqueKeysWithValues: [
         Entry(code: "E0004", title: "match sem cobrir todos os casos",
               text: "Um `match` precisa tratar todo valor possível. A mensagem lista o que ficou de fora: acrescente um braço para cada variante que falta, ou um `_ => …` se os casos restantes não importam. Prefira listar as variantes de um enum: quando surgir uma nova, o compilador avisa onde falta tratar."),
         Entry(code: "E0046", title: "Falta um método da trait",
@@ -69,5 +76,60 @@ public enum ErrorGlossary {
               text: "O método existe, mas foi declarado sem `pub` dentro do `impl`, e só o módulo do tipo pode chamá-lo. Ponha `pub` antes do `fn` se ele faz parte do que o tipo oferece."),
         Entry(code: "E0716", title: "Valor temporário destruído enquanto emprestado",
               text: "Uma referência foi tirada de um valor temporário (o resultado de uma chamada, por exemplo) que morre no fim da instrução. Guarde o valor numa variável com `let` antes de emprestar."),
+    ].map { ($0.code, $0) })
+
+    static let english: [String: Entry] = Dictionary(uniqueKeysWithValues: [
+        Entry(code: "E0004", title: "match does not cover every case",
+              text: "A `match` has to handle every possible value. The message lists what was left out: add an arm for each missing variant, or a `_ => …` if the remaining cases don't matter. Prefer listing an enum's variants: when a new one appears, the compiler points to every place that needs to handle it."),
+        Entry(code: "E0046", title: "A trait method is missing",
+              text: "An `impl Trait for Type` has to write every method of the trait that has no default body. The message says which ones are missing; copy their signatures from the trait declaration."),
+        Entry(code: "E0061", title: "Wrong number of arguments",
+              text: "The function was called with more or fewer arguments than its signature asks for. Rust has no optional arguments or default values: check the `fn` declaration and pass exactly what it lists."),
+        Entry(code: "E0063", title: "A struct field is missing",
+              text: "Every instance of a struct has to give a value to every field. Add the field the message names, or end with `..other` to copy the missing fields from another instance."),
+        Entry(code: "E0072", title: "Recursive type with infinite size",
+              text: "A type that contains itself directly would have infinite size. Put the recursive part behind a pointer, which has a fixed size: `Box<T>`, or `Option<Box<T>>` when it can be absent."),
+        Entry(code: "E0106", title: "Missing lifetime",
+              text: "A function returns (or a struct holds) a reference, and the compiler cannot tell which input it comes from. Annotate it with a lifetime (`fn f<'a>(x: &'a str) -> &'a str`) or return an owned value, such as `String`."),
+        Entry(code: "E0277", title: "The type does not implement the required trait",
+              text: "Some code needs an ability (adding, printing with `{}`, comparing, converting an error) that the type doesn't have. To print a struct, use `{:?}` with `#[derive(Debug)]` or implement `fmt::Display`; to add different number types, convert one of them with `as`. With `?`, the function has to return `Result` or `Option`, and the error needs a `From` into the function's error type."),
+        Entry(code: "E0282", title: "The compiler could not infer the type",
+              text: "There isn't enough information to infer the type, as in a `let v = Vec::new();` that never receives anything, or a `parse()` with no target. Annotate the type: `let v: Vec<i32> = Vec::new();` or `\"42\".parse::<i32>()`."),
+        Entry(code: "E0308", title: "Mismatched types",
+              text: "The value has one type and the place expects another. Common causes: a `;` after the last expression of a function (it then returns `()`), an `if` without `else` used as a value, or `i32` where `u32` is expected. Rust doesn't convert numbers on its own: use `as`."),
+        Entry(code: "E0369", title: "Operator not implemented for the type",
+              text: "An operator such as `+` or `==` was used with types that don't define it. Two `String`s can't be added directly: `s1 + &s2` (the first one is consumed) or `format!(\"{s1}{s2}\")`."),
+        Entry(code: "E0373", title: "The closure may outlive the function",
+              text: "The closure borrows something from the function, but it may keep existing after the function returns, as in a thread. Write `move` before the bars so the closure takes ownership of what it uses."),
+        Entry(code: "E0381", title: "Variable used before it has a value",
+              text: "A variable was declared and read before it got a value on every path. Rust has no implicit default value: initialize it in the declaration, or make sure every `if` and every `match` assigns something."),
+        Entry(code: "E0382", title: "Use after move",
+              text: "The value was **moved** to another variable or into a function, and the old name is no longer valid. Types like `String` and `Vec` have a single owner. Borrow with `&` if the receiver only needs to read, or make an explicit copy with `.clone()`."),
+        Entry(code: "E0384", title: "Assigning twice to an immutable variable",
+              text: "Variables in Rust are immutable by default. To change the value, declare it with `let mut`. If you meant a new value under the same name, use another `let` (shadowing)."),
+        Entry(code: "E0425", title: "Name not found",
+              text: "The name doesn't exist in this scope: a typo, a variable declared inside a `{}` block that has already closed, or a function from another module without `use`."),
+        Entry(code: "E0499", title: "Two mutable borrows at the same time",
+              text: "There can be only **one** `&mut` reference to a value at a time. Finish using the first one before creating the second; a borrow ends at its last use, not at the end of the block."),
+        Entry(code: "E0502", title: "Mutable and shared borrows mixed",
+              text: "While a `&` reference is in use, you can't create a `&mut` (and vice versa). The classic example: keeping `&v[0]` and then calling `v.push(...)`, which may reallocate the vector and leave the reference pointing to freed memory."),
+        Entry(code: "E0505", title: "Moving a borrowed value",
+              text: "A reference to the value is still in use, and the code tries to move it. The owner can't hand the value over while someone is borrowing it. Use the reference before the move, or clone."),
+        Entry(code: "E0507", title: "Moving out of a reference",
+              text: "Through a reference you can read, but not take the value away from its owner. Clone the field (`.clone()`), swap it for another value with `std::mem::take`, or work with a reference to the field (`&x.field`)."),
+        Entry(code: "E0603", title: "Private item",
+              text: "The item exists, but it is private to its module: only that module and the ones inside it can see it. If it is meant to be used from outside, declare it `pub`; if not, use the public function the module offers."),
+        Entry(code: "E0596", title: "Mutable borrow of something immutable",
+              text: "To borrow with `&mut`, the owning variable has to be `let mut`, and a parameter has to be declared as `&mut T`."),
+        Entry(code: "E0597", title: "The value does not live long enough",
+              text: "A reference points to a value that is dropped at the end of its scope, before the reference stops being used. Make the value live longer (declare it outside the block) or keep an owned copy."),
+        Entry(code: "E0599", title: "Method not found",
+              text: "The type has no such method: a typo, a method of another type (`len()` exists on `String` and `Vec`, not on numbers), or a trait that defines the method is out of scope without `use`."),
+        Entry(code: "E0616", title: "Private field",
+              text: "The struct's field is private, even if the struct is `pub`: from outside the module it can't be read or written. Use a method of the type (often with the same name, like `balance()`), or mark the field `pub` if it really may be changed from outside."),
+        Entry(code: "E0624", title: "Private method",
+              text: "The method exists, but it was declared without `pub` inside the `impl`, and only the type's module can call it. Put `pub` before the `fn` if it is part of what the type offers."),
+        Entry(code: "E0716", title: "Temporary value dropped while borrowed",
+              text: "A reference was taken from a temporary value (the result of a call, for example) that dies at the end of the statement. Store the value in a variable with `let` before borrowing it."),
     ].map { ($0.code, $0) })
 }

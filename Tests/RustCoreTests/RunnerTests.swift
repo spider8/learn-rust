@@ -3,7 +3,7 @@ import Testing
 @testable import RustCore
 
 @Suite(.serialized) struct Runner {
-    var runner: RustRunner? { toolchain.map(RustRunner.init) }
+    var runner: RustRunner? { toolchain.map { RustRunner(toolchain: $0, language: .pt) } }
 
     @Test(.enabled(if: toolchain != nil)) func runsAProgram() async {
         let outcome = await runner!.run("fn main() { println!(\"olá, {}\", 40 + 2); }")
@@ -26,7 +26,7 @@ import Testing
         #expect(error.line(in: "main.rs") == 4)
         #expect(error.rendered.contains("value borrowed here after move"))
         #expect(error.explanation?.isEmpty == false)
-        #expect(ErrorGlossary.entry(error.code) != nil)
+        #expect(ErrorGlossary.entry(error.code, in: .pt) != nil)
     }
 
     @Test(.enabled(if: toolchain != nil)) func hidesTheRustcBuildPath() async throws {
@@ -93,6 +93,29 @@ import Testing
         #expect(first.output == "contando até 3")
         #expect(first.location?.file == "testes.rs")
         #expect(first.message?.hasPrefix("assertion") == true)
+    }
+
+    /// No inglês o módulo de testes é `tests`, e o arquivo do aluno tem nome próprio.
+    @Test(.enabled(if: toolchain != nil)) func readsAssertionsInEnglish() async throws {
+        let exercise = try #require(courses[.en]!.exercise(id: "variaveis1"))
+        #expect(exercise.fileName == "counter.rs")
+        let outcome = await RustRunner(toolchain: toolchain!, language: .en).test(exercise, code: """
+        fn count_to(n: u32) -> u32 {
+            println!("counting to {n}");
+            n + 1
+        }
+        """)
+        guard case .ran(let results, _) = outcome else {
+            Issue.record("não rodou: \(outcome)")
+            return
+        }
+        let first = try #require(results.first)
+        #expect(first.outcome == .failed)
+        #expect(first.left == "4")
+        #expect(first.right == "3")
+        #expect(first.output == "counting to 3")
+        #expect(first.location?.file == "tests.rs")
+        #expect(first.test.title == "Counting to 3 gives 3")
     }
 }
 
