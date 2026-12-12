@@ -154,15 +154,17 @@ private struct ExerciseHeader: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 LabelText(eyebrow, color: Theme.link)
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    // Com pouca largura, o conceito encolhe antes do título.
-                    Text(exercise.title).font(Theme.screenTitle).foregroundStyle(Theme.text).lineLimit(1)
-                        .layoutPriority(1)
-                    Text(exercise.concept)
-                        .font(.body)
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
-                        .help(exercise.concept)
+                // Sem largura para o conceito inteiro, ele some em vez de virar uma letra e reticências:
+                // os títulos em inglês são mais longos e chegavam a isso na janela mínima.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        title
+                        Text(exercise.concept)
+                            .font(.body)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize()
+                    }
+                    title.help(exercise.concept)
                 }
             }
             Spacer(minLength: 12)
@@ -170,6 +172,10 @@ private struct ExerciseHeader: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
+    }
+
+    private var title: some View {
+        Text(session.exercise.title).font(Theme.screenTitle).foregroundStyle(Theme.text).lineLimit(1)
     }
 
     private var eyebrow: String {
