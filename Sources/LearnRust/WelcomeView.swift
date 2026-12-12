@@ -238,7 +238,15 @@ struct ToolchainStatus: View {
                     .foregroundStyle(Theme.secondary)
             }
         case .missing:
-            ToolchainMissing(compact: true)
+            VStack(alignment: .leading, spacing: 6) {
+                Label("rustc não encontrado", systemImage: "exclamationmark.triangle.fill")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.warn)
+                Text("Procurei em \(Toolchain.candidates().map { $0.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory(), with: "~") }.joined(separator: ", ")).")
+                    .font(.callout)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

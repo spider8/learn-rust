@@ -80,7 +80,11 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
                          endColumn: $0.columnEnd, label: $0.label, isPrimary: $0.isPrimary)
                 },
                 children: raw.children.filter { !$0.message.isEmpty }.map { Child(level: Level(raw: $0.level), message: $0.message) },
-                rendered: (raw.rendered ?? raw.message).trimmingCharacters(in: .newlines)
+                rendered: (raw.rendered ?? raw.message)
+                    // As notas que apontam para a biblioteca padrão trazem o caminho da build do
+                    // rustc, com o hash do commit; sem ele sobra library/alloc/src/macros.rs.
+                    .replacing(#/\/rustc\/[0-9a-f]{7,}\//#, with: "")
+                    .trimmingCharacters(in: .newlines)
             ))
         }
         let text = loose.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)

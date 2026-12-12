@@ -29,6 +29,13 @@ import Testing
         #expect(ErrorGlossary.entry(error.code) != nil)
     }
 
+    @Test(.enabled(if: toolchain != nil)) func hidesTheRustcBuildPath() async throws {
+        let outcome = await runner!.run("fn main() { let s = fromat!(\"oi\"); }")
+        let error = try #require(outcome.errors.first)
+        #expect(error.rendered.contains("library/alloc/src/macros.rs"))
+        #expect(!error.rendered.contains("/rustc/"))
+    }
+
     @Test(.enabled(if: toolchain != nil)) func reportsPanics() async throws {
         let outcome = await runner!.run("""
         fn main() {

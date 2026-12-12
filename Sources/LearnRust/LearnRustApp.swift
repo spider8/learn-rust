@@ -158,7 +158,9 @@ struct ContentView: View {
         case .welcome: ("Learn Rust", "Boas-vindas")
         case .playground: ("Laboratório", "Rascunho")
         case .chapter: ("Capítulo \(app.currentChapter?.number ?? 0)", app.currentChapter?.title ?? "")
-        case .exercise: (app.currentChapter.map { "\($0.number). \($0.title)" } ?? "Exercícios", app.currentExercise?.title ?? "")
+        // Só o número: com o nome do capítulo, numa janela estreita o caminho empurrava o
+        // Testar para o menu de sobra da barra.
+        case .exercise: (app.currentChapter.map { "Capítulo \($0.number)" } ?? "Exercícios", app.currentExercise?.title ?? "")
         }
         return HStack(spacing: 6) {
             Text(section).foregroundStyle(Theme.secondary)

@@ -201,16 +201,33 @@ private struct TestDetail: View {
 
     private var size: CGFloat { 12.5 * scale }
 
+    private var title: some View {
+        Text(run.test.title).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+    }
+
+    private var function: some View {
+        Text("fn \(run.test.function)")
+            .font(.callout.monospaced())
+            .foregroundStyle(Theme.secondary)
+            .lineLimit(1)
+            .truncationMode(.middle)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(run.test.title).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
-                    Spacer(minLength: 8)
-                    Text("fn \(run.test.function)")
-                        .font(.callout.monospaced())
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
+                // Lado a lado quando cabe; numa janela estreita o nome da função desce, em vez de
+                // espremer o título em quatro linhas.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        title.fixedSize()
+                        Spacer(minLength: 8)
+                        function.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        title
+                        function
+                    }
                 }
                 switch run.outcome {
                 case .passed:

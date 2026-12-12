@@ -161,7 +161,7 @@ private struct SolutionSheet: View {
                     .padding(14)
             }
             .card(radius: Theme.innerRadius, fill: Theme.panel)
-            .frame(minHeight: 280)
+            .frame(height: codeHeight)
             HStack {
                 Button {
                     NSPasteboard.general.clearContents()
@@ -179,7 +179,14 @@ private struct SolutionSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 680, height: 560)
+        .frame(width: 680)
+    }
+
+    /// Do tamanho do código, até o ponto em que ele passa a rolar: a altura fixa de antes
+    /// deixava metade da folha vazia nas soluções curtas.
+    private var codeHeight: CGFloat {
+        let lines = session.exercise.solution.split(separator: "\n", omittingEmptySubsequences: false).count
+        return min(max(CGFloat(lines) * 12.5 * scale * 1.25 + 28, 140), 460)
     }
 }
 
