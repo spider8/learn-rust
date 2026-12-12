@@ -11,6 +11,8 @@
 #                                      roda os testes com a solução (ou starter, ou um arquivo .rs)
 #                                      sem gravar no progresso; no rascunho, executa o código
 #   ./build.sh run -toolchain missing  finge que o Rust não está instalado
+#   ./build.sh run -lang en            abre em inglês (en) ou português (pt) só nesta execução,
+#                                      sem mudar o idioma escolhido no menu
 set -euo pipefail
 cd "$(dirname "$0")"
 

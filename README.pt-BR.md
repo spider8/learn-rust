@@ -4,6 +4,8 @@
 
 <p align="center"><em>Rust com o compilador ao lado</em></p>
 
+<p align="center"><a href="README.md">English</a> · <strong>Português</strong></p>
+
 <p align="center">
 Um app nativo para macOS para aprender Rust lendo capítulos curtos, rodando cada exemplo<br>
 e resolvendo exercícios corrigidos por testes, com o rustc da sua máquina.
@@ -16,16 +18,16 @@ e resolvendo exercícios corrigidos por testes, com o rustc da sua máquina.
   <img src="https://img.shields.io/badge/Rust-edi%C3%A7%C3%A3o%202024-B7410E?logo=rust&logoColor=white" alt="Rust, edição 2024">
 </p>
 
-![Boas-vindas](docs/screenshots/boas-vindas.png)
+![Boas-vindas](docs/screenshots/pt-BR/welcome.png)
 
 ## O que tem dentro
 
 - **16 capítulos**, de *Olá, compilador* até *Smart pointers e threads*, passando por ownership, empréstimos, slices, structs, enums, coleções, erros, módulos, genéricos e traits, lifetimes, closures e iteradores. São 149 exemplos que rodam ali mesmo, incluindo os que não compilam de propósito, e 11 desenhos da pilha e do heap.
 - **67 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 213 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
 - **Rascunho:** um `main.rs` só seu, para testar ideias e ler os erros do compilador com calma.
-- **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 22) trazem uma explicação curta em português, além da mensagem original e do `rustc --explain` completo.
+- **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 22) trazem uma explicação curta no idioma escolhido, além da mensagem original e do `rustc --explain` completo.
 
-Todo o conteúdo está em português. Nada sai da sua máquina: o app chama o `rustc` local.
+O app inteiro existe em português e em inglês: interface, capítulos, exercícios, testes e explicações. O menu **Idioma** troca na hora, e cada idioma guarda o próprio progresso. Na primeira abertura o app usa o primeiro idioma de preferência do macOS (qualquer variante de português abre em português; o resto, em inglês). Nada sai da sua máquina: o app chama o `rustc` local.
 
 ## Capítulos
 
@@ -33,15 +35,15 @@ Cada capítulo é uma leitura em serifa, numa coluna estreita. Os blocos de Rust
 
 Nos capítulos de ownership, empréstimos, slices, coleções, lifetimes e smart pointers, desenhos mostram a pilha e o heap a cada passo: os quadros de cada função, os ponteiros como setas, a variável que perdeu a posse riscada e o bloco já devolvido. Um ponteiro para memória liberada aparece tracejado em vermelho, que é o que o compilador impede.
 
-![Desenho da pilha e do heap: depois do push, a referência antiga aponta para memória liberada](docs/screenshots/memoria.png)
+![Desenho da pilha e do heap: depois do push, a referência antiga aponta para memória liberada](docs/screenshots/pt-BR/memory.png)
 
-![Capítulo Variáveis e mutabilidade, com um exemplo rodado e outro com erro](docs/screenshots/capitulo.png)
+![Capítulo Variáveis e mutabilidade, com um exemplo rodado e outro com erro](docs/screenshots/pt-BR/chapter.png)
 
 ## Exercícios
 
 Cada exercício é um arquivo `.rs`. **⌘↩** compila o arquivo com os testes e roda cada teste num processo próprio, com prazo de 3 segundos. Quando o arquivo não compila, os testes nem rodam e o painel mostra os erros do compilador em ordem, cada um com um link para a linha. Quando um teste falha, o app mostra o valor esperado, o obtido, o pânico com a linha do seu arquivo e o que o seu código imprimiu.
 
-![Exercício Tempo de forno, com um teste que estoura a subtração](docs/screenshots/exercicio.png)
+![Exercício Tempo de forno, com um teste que estoura a subtração](docs/screenshots/pt-BR/exercise.png)
 
 As dicas abrem uma de cada vez. A solução fica a um clique, com confirmação, e pode ser carregada no editor ou só comparada com a sua.
 
@@ -117,11 +119,11 @@ As dicas abrem uma de cada vez. A solução fica a um clique, com confirmação,
 
 Num exercício **Preveja**, o programa é só leitura. Depois de responder, o app mostra se acertou, explica por quê e compila o programa de verdade, com a saída ou o erro do rustc ao lado da explicação. Num **Refatore**, as palavras proibidas (fora de comentários e textos entre aspas) recusam a resposta antes de compilar, com a linha de cada uma.
 
-![Exercício de previsão respondido errado, com a explicação e o erro E0382](docs/screenshots/previsao.png)
+![Exercício de previsão respondido errado, com a explicação e o erro E0382](docs/screenshots/pt-BR/predict.png)
 
 ## Rascunho
 
-![Rascunho com o erro E0382](docs/screenshots/rascunho.png)
+![Rascunho com o erro E0382](docs/screenshots/pt-BR/playground.png)
 
 O Rascunho compila `main.rs` em modo de depuração, como o `cargo run`: estouro de inteiro e índice fora do vetor viram `panic!`. Só a biblioteca padrão está disponível, a entrada chega vazia e o programa é interrompido depois de 5 segundos. O código fica salvo entre uma abertura e outra.
 
@@ -143,11 +145,11 @@ git clone https://github.com/spider8/learn-rust.git
 cd learn-rust && ./build.sh run
 ```
 
-O `build.sh` compila em release, compila o ícone e monta `build/Learn Rust.app`. Com `run`, ele também abre o app. Dá para abrir direto numa tela, por exemplo `./build.sh run -route exercise:forno` ou `-route chapter:variaveis`. Os outros argumentos estão no cabeçalho do `build.sh`: `-appearance light`, `-window 1160x680`, `-test solution` (roda os testes ao abrir, sem gravar no progresso) e `-toolchain missing` (finge que o Rust não está instalado).
+O `build.sh` compila em release, compila o ícone e monta `build/Learn Rust.app`. Com `run`, ele também abre o app. Dá para abrir direto numa tela, por exemplo `./build.sh run -route exercise:forno` ou `-route chapter:variaveis`. Os outros argumentos estão no cabeçalho do `build.sh`: `-lang en` ou `-lang pt` (abre num idioma só nesta execução, sem mudar o escolhido no menu), `-appearance light`, `-window 1160x680`, `-test solution` (roda os testes ao abrir, sem gravar no progresso) e `-toolchain missing` (finge que o Rust não está instalado).
 
 A janela precisa de pelo menos 1160 × 732 pt com a barra lateral e o painel abertos.
 
-O progresso (código de cada exercício, dicas abertas, capítulos lidos e o Rascunho) fica em `~/Library/Application Support/LearnRust/progresso.json`. O menu **Learn Rust › Zerar o progresso…** apaga tudo depois de confirmar.
+O progresso (código de cada exercício, dicas abertas, capítulos lidos e o Rascunho) fica em `~/Library/Application Support/LearnRust/`, em `progresso.json` para o português e `progress-en.json` para o inglês. O menu **Learn Rust › Zerar o progresso…** apaga, depois de confirmar, o progresso do idioma em uso.
 
 ### Testes
 
@@ -155,15 +157,17 @@ O progresso (código de cada exercício, dicas abertas, capítulos lidos e o Ras
 swift test
 ```
 
-Os 25 testes, com o rustc instalado, conferem que:
+Os 36 testes (alguns repetidos para cada exercício ou idioma), com o rustc instalado, conferem nos dois idiomas que:
 
 - a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila, e o código de erro que o exercício cita é o que o rustc dá; nos **Refatore** ele usa a palavra proibida);
-- 81 respostas erradas plausíveis falham em pelo menos um teste ou são recusadas;
+- 81 respostas erradas plausíveis por idioma falham em pelo menos um teste ou são recusadas;
 - a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo erro, a mesma saída ou o mesmo pânico;
 - cada exemplo dos capítulos faz o que o texto diz: compila e roda sem avisos, não compila (com o código de erro que o texto cita), entra em pânico ou avisa, conforme a marca do bloco;
 - todo desenho de memória dos capítulos se lê sem erro, e todo título de seção é de segundo nível;
 - um laço infinito é interrompido, tanto num programa quanto num teste, e a saída de um processo chega inteira, sem esperar por um processo filho que ficou rodando;
-- erros, pânicos, `assert_eq!` e o que o teste imprimiu são lidos da saída do rustc.
+- erros, pânicos, `assert_eq!` e o que o teste imprimiu são lidos da saída do rustc;
+- o inglês e o português têm os mesmos capítulos, seções, exemplos (com as mesmas marcas), exercícios, testes, dicas e respostas das previsões, e nenhum dos dois ficou com frases do outro idioma;
+- o idioma da primeira abertura sai das preferências do macOS, e o glossário de erros tem as mesmas entradas nos dois idiomas.
 
 Sem o rustc, os testes que dependem dele são pulados.
 
@@ -183,20 +187,22 @@ Sources/RustCore/      núcleo sem interface: acha o rustc, compila, roda e lê 
   Toolchain.swift        onde está o rustc e com que ambiente chamá-lo
   RustRunner.swift       testes de exercício e execução do Rascunho e dos exemplos
   Diagnostic.swift       os erros e avisos do --error-format=json
-  ErrorGlossary.swift    explicações em português dos erros mais comuns
-  Course.swift           capítulos e exercícios lidos de Resources/
+  ErrorGlossary.swift    explicações dos erros mais comuns, em português e em inglês
+  Course.swift           capítulos e exercícios lidos de Resources/<idioma>/
+  AppLanguage.swift      os dois idiomas e qual usar ao abrir
   MemoryDiagram.swift    o formato dos desenhos de pilha e heap
   Highlighter.swift      destaque de sintaxe de Rust
 Sources/LearnRust/     o app em SwiftUI
-Resources/chapters/    os capítulos em Markdown e o índice
-Resources/exercises/   cada exercício: enunciado, código inicial, solução e testes
-Tests/RustCoreTests/   testes do núcleo e respostas erradas de cada exercício
+Resources/pt/, en/     o curso em cada idioma, com os mesmos ids:
+  chapters/              os capítulos em Markdown e o índice
+  exercises/             cada exercício: enunciado, código inicial, solução e testes
+Tests/RustCoreTests/   testes do núcleo e respostas erradas de cada exercício (WrongAnswers/pt e en)
 Icon/                  o ícone em camadas (Icon Composer) e o script que o compila
 ```
 
-Os blocos de código dos capítulos seguem as marcas do mdBook: `rust` roda, `rust,compile_fail` não compila de propósito, `rust,should_panic` entra em pânico, `rust,ignore` só aparece. Há uma marca a mais, `rust,aviso`, para os exemplos que existem para mostrar um aviso do compilador, e o código do erro esperado pode vir junto: `rust,compile_fail,E0382`.
+Os blocos de código dos capítulos (iguais nos dois idiomas) seguem as marcas do mdBook: `rust` roda, `rust,compile_fail` não compila de propósito, `rust,should_panic` entra em pânico, `rust,ignore` só aparece. Há uma marca a mais, `rust,aviso`, para os exemplos que existem para mostrar um aviso do compilador, e o código do erro esperado pode vir junto: `rust,compile_fail,E0382`.
 
-Um bloco ` ```memoria ` vira desenho. Uma linha sem recuo abre um quadro da pilha (o nome da função) ou o `heap`; as linhas recuadas são `nome: valor`, onde o valor é um texto, `movido` ou `-> alvo nota`, e o alvo é um bloco do heap, uma célula dele contando do zero (`a[4]`, para uma slice que começa no meio) ou `quadro.variável`. No heap, `id: [c é l u l a s]` ou `id: liberado`. Uma linha `--- título` começa um novo passo.
+Um bloco ` ```memoria ` vira desenho. Uma linha sem recuo abre um quadro da pilha (o nome da função) ou o `heap`; as linhas recuadas são `nome: valor`, onde o valor é um texto, `movido` (ou `moved`) ou `-> alvo nota`, e o alvo é um bloco do heap, uma célula dele contando do zero (`a[4]`, para uma slice que começa no meio) ou `quadro.variável`. No heap, `id: [c é l u l a s]` ou `id: liberado` (ou `freed`). Uma linha `--- título` começa um novo passo.
 
 ```
 main
