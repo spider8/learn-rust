@@ -1,0 +1,53 @@
+# Gotchas
+
+Coisas que custaram tempo neste projeto e a regra que evita repetir.
+
+## rustc
+
+- **A sugestão do compilador nem sempre é a que o texto espera.** Para `printn!`, o rustc
+  sugere `print!`, não `println!`; o exemplo virou `prinltn!`. Para `const X = 10;`, o `help`
+  sugere `: i32`, e as funções do exercício usam `u32`: virou uma dica. Regra: antes de
+  escrever "o compilador sugere…" num capítulo, num enunciado ou numa dica, rode o exemplo no
+  rustc e leia a mensagem.
+- **A saída em JSON do libtest só existe no nightly.** O corretor lê a saída em texto: cada
+  teste roda num processo próprio (`--exact testes::nome --test-threads 1`), e o app procura
+  `---- testes::nome stdout ----`, `panicked at arquivo:linha:coluna` e as linhas `left:` e
+  `right:`. Os testes são escritos como `assert_eq!(obtido, esperado)` para `left` ser sempre
+  o valor do aluno.
+- **Os testes entram por `#[path]`, no fim do arquivo do aluno.** A linha
+  `#[cfg(test)] #[path = "testes.rs"] mod testes;` vai depois do código dele, então as linhas
+  dos erros e dos pânicos batem com as do editor.
+- **Notas que apontam para a biblioteca padrão trazem `/rustc/<hash do commit>/library/…`.**
+  O `Diagnostic.parse` tira o prefixo; sobra `library/alloc/src/macros.rs`.
+- **Os exemplos sem `fn main` são embrulhados num `fn main() {` na linha de cima.** As linhas
+  do erro ficam uma à frente das do bloco. Como o bloco não mostra números de linha, ficou
+  assim; se um dia mostrar, ponha o `fn main() {` na mesma linha do primeiro comando.
+
+## Testes do pacote
+
+- **`let x = await …` não pode ser global num arquivo de testes.** O Swift recusa ("'async'
+  call cannot occur in a global variable initializer"). A busca do rustc dos testes é síncrona,
+  com `Process`, sobre `Toolchain.candidates()`.
+- **As respostas erradas são arquivos `.rs` dentro de `Tests/`.** Sem
+  `exclude: ["WrongAnswers"]` no alvo de testes, o SwiftPM avisa de arquivos sem destino a
+  cada build.
+
+## Interface
+
+- **Na janela mínima, o caminho da barra disputa espaço com os botões.** Com o nome do capítulo
+  inteiro no caminho do exercício ("3. Tipos, funções e expressões › Tempo de forno"), o
+  Testar ia para o menu de sobra (») em 1160 pt. O caminho do exercício mostra só
+  "Capítulo 3". Regra: confira a barra na largura mínima, com a barra lateral e o painel
+  abertos.
+- **Título e nome da função lado a lado espremiam o título em quatro linhas** no detalhe do
+  teste. `ViewThatFits(in: .horizontal)` com as duas formas, e `fixedSize()` nas peças da forma
+  lado a lado: sem ele, o `lineLimit(1)` da função trunca e a primeira forma sempre "cabe".
+
+## VM do VMPal
+
+- **Um aviso de outro app travado na VM faz o `screencapture -l` falhar** com "could not create
+  image from window", mesmo com o id certo da janela. Feche os avisos (um "Parsers quit
+  unexpectedly" de outra sessão, aqui) antes de fotografar.
+- **A VM tem as Command Line Tools**, que o rustc usa para ligar o executável. Instalar o Rust
+  nela é só o `rustup` com `-y`. Antes de instalar, dá para fotografar o estado "Rust não
+  encontrado" de verdade, sem `-toolchain missing`.
