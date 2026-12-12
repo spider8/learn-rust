@@ -91,8 +91,20 @@ let predictions = course.exercises.filter { $0.kind == .predict }
         let runner = RustRunner(toolchain: toolchain!)
         let outcome = await runner.test(exercise, code: exercise.starter)
         switch outcome {
-        case .compileFailed:
+        case .compileFailed(let errors):
             #expect(exercise.kind == .fix, "\(exercise.id): o código inicial de um exercício de escrever deve compilar")
+            // O código citado no conceito é o primeiro erro, e uma dica que diz "O E0xxx diz…" fala
+            // de um erro que o código inicial dá (outras dicas podem citar o erro de um conserto errado).
+            let codes = errors.compactMap(\.code)
+            if let cited = errorCode(in: exercise.concept) {
+                #expect(codes.first == cited, "\(exercise.id): o conceito cita \(cited), o rustc deu \(codes)")
+            }
+            for hint in exercise.hints {
+                if let match = hint.firstMatch(of: /O (E0\d{3}) diz/) {
+                    let cited = String(match.1)
+                    #expect(codes.contains(cited), "\(exercise.id): uma dica cita \(cited), o rustc deu \(codes)")
+                }
+            }
         case .ran(let results, _):
             #expect(results.contains { !$0.passed }, "\(exercise.id): o código inicial já passa em tudo")
         case .rejected:
@@ -142,6 +154,11 @@ let predictions = course.exercises.filter { $0.kind == .predict }
             }
         }
     }
+}
+
+/// O primeiro código de erro (`E0277`) que um texto cita.
+func errorCode(in text: String) -> String? {
+    text.firstMatch(of: /E0\d{3}/).map { String($0.output) }
 }
 
 /// O leitor de capítulos só entende títulos `## `: um `###` ou `#` apareceria como texto.

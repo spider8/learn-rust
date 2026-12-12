@@ -68,6 +68,11 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
   cerquilhas. O teste `headingsAreSecondLevel` recusa outros níveis.
 - **Um intervalo de exemplo também corta no meio de uma letra.** `&"olá mundo"[..3]` cai dentro
   do `á` e entra em pânico: o teste dos exemplos pegou isso no próprio capítulo de slices.
+- **O erro de um `?` depende de o `parse` saber o tipo.** Com `let n: i32 = texto.parse()?;`
+  numa função de outro tipo de erro, o rustc infere o tipo pelo `?` e dá um E0271 confuso
+  ("type mismatch resolving `<i32 as FromStr>::Err`"). Com `texto.parse::<i32>()?`, o erro é o
+  E0277 claro ("`?` couldn't convert the error"). O teste `starterFails` confere o código que o
+  conceito e as dicas "O E0xxx diz…" citam.
 - **Diga o código do erro na abertura do bloco** (`rust,compile_fail,E0382`) sempre que o texto
   citar o código: o teste confere com o rustc, e um exemplo que passou a dar outro erro não
   passa despercebido.
@@ -77,6 +82,9 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
 - **Um aviso de outro app travado na VM faz o `screencapture -l` falhar** com "could not create
   image from window", mesmo com o id certo da janela. Feche os avisos (um "Parsers quit
   unexpectedly" de outra sessão, aqui) antes de fotografar.
+- **O `caffeinate -t 3600` acaba no meio de uma sessão longa**, e a próxima foto falha com o
+  mesmo erro. Use `-t 14400` e, se a tela já dormiu, mova o mouse com o `vmpal_act` para
+  acordá-la.
 - **A tela da VM dorme e o `screencapture -l` falha** com o mesmo "could not create image",
   depois de alguns minutos parada. Um `caffeinate -d -t 3600 &` antes das fotos resolve; mate-o
   no fim.

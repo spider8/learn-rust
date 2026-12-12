@@ -20,10 +20,10 @@ e resolvendo exercícios corrigidos por testes, com o rustc da sua máquina.
 
 ## O que tem dentro
 
-- **10 capítulos**, por enquanto: de *Olá, compilador* até *Vec, String e HashMap*, passando por ownership, empréstimos, slices, structs e enums. São 87 exemplos que rodam ali mesmo, incluindo os que não compilam de propósito, e 9 desenhos da pilha e do heap.
-- **41 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 138 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
+- **13 capítulos**, por enquanto: de *Olá, compilador* até *Genéricos e traits*, passando por ownership, empréstimos, slices, structs, enums, coleções, erros e módulos. São 113 exemplos que rodam ali mesmo, incluindo os que não compilam de propósito, e 9 desenhos da pilha e do heap.
+- **53 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 172 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
 - **Rascunho:** um `main.rs` só seu, para testar ideias e ler os erros do compilador com calma.
-- **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 16) trazem uma explicação curta em português, além da mensagem original e do `rustc --explain` completo.
+- **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 20) trazem uma explicação curta em português, além da mensagem original e do `rustc --explain` completo.
 
 Todo o conteúdo está em português. Nada sai da sua máquina: o app chama o `rustc` local.
 
@@ -88,6 +88,18 @@ As dicas abrem uma de cada vez. A solução fica a um clique, com confirmação,
 | 10 | Contar palavras | Implemente | `HashMap` e `entry` |
 | 10 | Ao contrário | Implemente | `chars()` e letras de vários bytes |
 | 10 | Sem contar posições | Refatore | `for` sobre `&v` e `&mut v` |
+| 11 | Para no primeiro erro | Preveja | o `?` sai da função |
+| 11 | Ler uma porta | Implemente | `Result` com um enum de erro |
+| 11 | ? sem Result | Faça compilar | E0277: o `?` precisa de um `Result` para devolver |
+| 11 | Somar linha a linha | Implemente | o operador `?` |
+| 12 | Quem é quem | Preveja | `self`, `super` e `crate` |
+| 12 | Placar fechado | Faça compilar | E0624: métodos privados |
+| 12 | Termômetro | Implemente | campo privado que garante uma regra |
+| 13 | Maior e menor de qualquer coisa | Implemente | funções genéricas com `PartialOrd` |
+| 13 | Padrão ou próprio | Preveja | o método da implementação vence o padrão |
+| 13 | Bichos que se apresentam | Implemente | implementar uma trait e trocar o método padrão |
+| 13 | Ponto na tela | Faça compilar | implementar `Display` |
+| 13 | Converter o erro | Faça compilar | E0277: o `?` converte o erro com `From` |
 
 Num exercício **Preveja**, o programa é só leitura. Depois de responder, o app mostra se acertou, explica por quê e compila o programa de verdade, com a saída ou o erro do rustc ao lado da explicação. Num **Refatore**, as palavras proibidas (fora de comentários e textos entre aspas) recusam a resposta antes de compilar, com a linha de cada uma.
 
@@ -131,8 +143,8 @@ swift test
 
 Os 25 testes, com o rustc instalado, conferem que:
 
-- a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila; nos **Refatore** ele usa a palavra proibida);
-- 44 respostas erradas plausíveis falham em pelo menos um teste ou são recusadas;
+- a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila, e o código de erro que o exercício cita é o que o rustc dá; nos **Refatore** ele usa a palavra proibida);
+- 62 respostas erradas plausíveis falham em pelo menos um teste ou são recusadas;
 - a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo erro, a mesma saída ou o mesmo pânico;
 - cada exemplo dos capítulos faz o que o texto diz: compila e roda sem avisos, não compila (com o código de erro que o texto cita), entra em pânico ou avisa, conforme a marca do bloco;
 - todo desenho de memória dos capítulos se lê sem erro, e todo título de seção é de segundo nível;

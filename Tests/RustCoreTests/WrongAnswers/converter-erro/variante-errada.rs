@@ -14,7 +14,7 @@ impl From<ParseIntError> for ErroDeIdade {
 }
 
 fn ler_idade(texto: &str) -> Result<i32, ErroDeIdade> {
-    let idade: i32 = texto.trim().parse()?;
+    let idade = texto.trim().parse::<i32>()?;
     if !(0..=150).contains(&idade) {
         return Err(ErroDeIdade::Impossivel(idade));
     }
