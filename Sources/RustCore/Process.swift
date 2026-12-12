@@ -37,14 +37,17 @@ public enum ProcessRunner {
         process.standardError = err
 
         let buffer = OutputBuffer(limit: outputLimit)
-        // Lidas enquanto o processo roda: um pipe cheio (64 KB) travaria quem escreve.
-        out.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            if !buffer.append(data, to: .stdout) { process.terminate() }
-        }
-        err.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            if !buffer.append(data, to: .stderr) { process.terminate() }
+        // Cada saída é lida até o fim numa fila própria, enquanto o processo roda: um pipe cheio
+        // (64 KB) travaria quem escreve. O resultado só é montado depois que as duas leituras
+        // chegam ao fim do arquivo, senão o último pedaço lido pode ainda não estar no buffer.
+        let readers = DispatchGroup()
+        for (pipe, stream) in [(out, OutputBuffer.Stream.stdout), (err, .stderr)] {
+            DispatchQueue.global().async(group: readers) {
+                let handle = pipe.fileHandleForReading
+                while case let data = handle.availableData, !data.isEmpty {
+                    if !buffer.append(data, to: stream) { process.terminate() }
+                }
+            }
         }
 
         let clock = ContinuousClock()
@@ -70,11 +73,14 @@ public enum ProcessRunner {
             }
         }
         finished.set()
-        out.fileHandleForReading.readabilityHandler = nil
-        err.fileHandleForReading.readabilityHandler = nil
-        // O que sobrou nos pipes depois do fim.
-        buffer.append(out.fileHandleForReading.readDataToEndOfFile(), to: .stdout)
-        buffer.append(err.fileHandleForReading.readDataToEndOfFile(), to: .stderr)
+        // Um neto que herdou o pipe pode mantê-lo aberto depois do fim do processo: aí a espera
+        // tem limite, e vale o que já foi lido.
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                _ = readers.wait(timeout: .now() + 2)
+                continuation.resume()
+            }
+        }
         let (stdout, stderr, timedOut, truncated) = buffer.snapshot()
         return ProcessResult(
             status: process.terminationStatus,
