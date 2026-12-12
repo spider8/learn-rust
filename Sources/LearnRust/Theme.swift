@@ -351,7 +351,20 @@ struct MarkdownText: View {
                 }
             }
         case .code(let example):
-            CodeBlock(example: example, size: size)
+            if example.language == "memoria" {
+                // Um desenho que não lê cai como código, com o erro em cima: o teste dos
+                // capítulos não deixa isso chegar ao app, mas um autor vê na hora o que errou.
+                switch Result(catching: { try MemoryDiagram(example.display) }) {
+                case .success(let diagram): MemoryDiagramView(diagram: diagram, size: size)
+                case .failure(let error):
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Desenho de memória inválido: \(String(describing: error))").foregroundStyle(Theme.fail)
+                        CodeBlock(example: example, size: size)
+                    }
+                }
+            } else {
+                CodeBlock(example: example, size: size)
+            }
         case .note(let text):
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: "lightbulb")

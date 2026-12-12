@@ -1,0 +1,222 @@
+import SwiftUI
+import RustCore
+
+/// O desenho de um bloco ```` ```memoria ```` de um capítulo: cada passo com a pilha à esquerda,
+/// o heap à direita e as setas dos ponteiros por cima.
+struct MemoryDiagramView: View {
+    let diagram: MemoryDiagram
+    let size: CGFloat
+
+    private var showsHeap: Bool { diagram.steps.contains { !$0.heap.isEmpty } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(diagram.steps.enumerated()), id: \.offset) { i, step in
+                if i > 0 { Divider().overlay(Theme.hairline) }
+                StepView(step: step, size: size, showsHeap: showsHeap)
+                    .padding(14)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: Theme.innerRadius, fill: Theme.panel)
+    }
+}
+
+/// Os retângulos de quem aponta (o ponto no valor) e de quem é apontado (a linha da variável ou
+/// o bloco do heap), para as setas.
+private struct Anchors: PreferenceKey {
+    static let defaultValue: [String: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+private struct StepView: View {
+    let step: MemoryDiagram.Step
+    let size: CGFloat
+    let showsHeap: Bool
+
+    private var mono: CGFloat { size * 0.76 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let title = step.title {
+                Text(MarkdownText.attributed(title, size: size * 0.82))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(alignment: .top, spacing: 64) {
+                VStack(alignment: .leading, spacing: 8) {
+                    LabelText("Pilha")
+                    ForEach(step.frames, id: \.name) { frame($0) }
+                }
+                .fixedSize()
+                if showsHeap {
+                    VStack(alignment: .leading, spacing: 8) {
+                        LabelText("Heap")
+                        if step.heap.isEmpty {
+                            Text("vazio").font(.system(size: mono)).foregroundStyle(Theme.tertiary)
+                        }
+                        ForEach(step.heap, id: \.id) { block($0) }
+                    }
+                    .fixedSize()
+                }
+                Spacer(minLength: 0)
+            }
+            .overlayPreferenceValue(Anchors.self) { anchors in
+                GeometryReader { proxy in arrows(anchors, proxy) }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    // MARK: Pilha
+
+    private func frame(_ frame: MemoryDiagram.Frame) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(frame.name)
+                .font(.system(size: mono * 0.9, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Theme.secondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+            ForEach(frame.slots, id: \.name) { slot in
+                Divider().overlay(Theme.hairline)
+                row(slot, in: frame)
+            }
+        }
+        .frame(minWidth: 150, alignment: .leading)
+        .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous).strokeBorder(Theme.hairline))
+    }
+
+    private func row(_ slot: MemoryDiagram.Slot, in frame: MemoryDiagram.Frame) -> some View {
+        let moved = slot.value == .moved
+        return HStack(spacing: 12) {
+            Text(slot.name)
+                .foregroundStyle(moved ? Theme.tertiary : Theme.text)
+                .strikethrough(moved, color: Theme.tertiary)
+            Spacer(minLength: 0)
+            switch slot.value {
+            case .text(let value):
+                Text(value).foregroundStyle(Theme.text)
+            case .moved:
+                Text("movido").italic().foregroundStyle(Theme.tertiary)
+            case .pointer:
+                HStack(spacing: 6) {
+                    if let note = slot.note {
+                        Text(note).font(.system(size: mono * 0.8, design: .monospaced)).foregroundStyle(Theme.tertiary)
+                    }
+                    Circle()
+                        .fill(Theme.link)
+                        .frame(width: mono * 0.55, height: mono * 0.55)
+                        .anchorPreference(key: Anchors.self, value: .bounds) { ["src:\(frame.name).\(slot.name)": $0] }
+                }
+            }
+        }
+        .font(.system(size: mono, design: .monospaced))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .anchorPreference(key: Anchors.self, value: .bounds) { ["dst:\(frame.name).\(slot.name)": $0] }
+    }
+
+    // MARK: Heap
+
+    private func block(_ block: MemoryDiagram.HeapBlock) -> some View {
+        let cell = mono * 1.55
+        return Group {
+            if block.freed {
+                Text("⦻ liberado")
+                    .font(.system(size: mono * 0.9))
+                    .foregroundStyle(Theme.fail)
+                    .padding(.horizontal, 10)
+                    .frame(height: cell)
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.fail.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            } else {
+                HStack(spacing: 0) {
+                    ForEach(Array(block.cells.enumerated()), id: \.offset) { i, value in
+                        if i > 0 { Rectangle().fill(Theme.hairline).frame(width: 1) }
+                        Text(value)
+                            .font(.system(size: mono, design: .monospaced))
+                            .foregroundStyle(Theme.text)
+                            .padding(.horizontal, 6)
+                            .frame(minWidth: cell, minHeight: cell)
+                    }
+                }
+                .fixedSize()
+                .background(Theme.fill, in: RoundedRectangle(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.hairline))
+            }
+        }
+        .anchorPreference(key: Anchors.self, value: .bounds) { ["dst:\(block.id)": $0] }
+    }
+
+    // MARK: Setas
+
+    private func arrows(_ anchors: [String: Anchor<CGRect>], _ proxy: GeometryProxy) -> some View {
+        let links: [(from: CGRect, to: CGRect, toStack: Bool, dangling: Bool)] = step.frames.flatMap { frame in
+            frame.slots.compactMap { slot in
+                guard case .pointer(let target) = slot.value,
+                      let src = anchors["src:\(frame.name).\(slot.name)"], let dst = anchors["dst:\(target)"] else { return nil }
+                let freed = step.heap.first { $0.id == target }?.freed ?? false
+                return (proxy[src], proxy[dst], target.contains("."), freed)
+            }
+        }
+        return ZStack {
+            ForEach(Array(links.enumerated()), id: \.offset) { _, link in
+                arrow(from: link.from, to: link.to, toStack: link.toStack)
+                    .stroke(link.dangling ? Theme.fail : Theme.link,
+                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: link.dangling ? [4, 3] : []))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// Do ponto ao alvo. No heap, a seta chega pela esquerda do bloco; na pilha, ela sai pela
+    /// direita do quadro, faz a volta e chega pela direita da linha apontada.
+    private func arrow(from a: CGRect, to b: CGRect, toStack: Bool) -> Path {
+        let start = CGPoint(x: a.midX, y: a.midY)
+        var path = Path()
+        path.move(to: start)
+        let end: CGPoint
+        let head: CGFloat
+        if toStack {
+            end = CGPoint(x: b.maxX + 2, y: b.midY)
+            let bulge = max(start.x, end.x) + 34
+            path.addCurve(to: end, control1: CGPoint(x: bulge, y: start.y), control2: CGPoint(x: bulge, y: end.y))
+            head = 1
+        } else {
+            end = CGPoint(x: b.minX - 2, y: b.midY)
+            let dx = max(24, (end.x - start.x) / 2)
+            path.addCurve(to: end, control1: CGPoint(x: start.x + dx, y: start.y), control2: CGPoint(x: end.x - dx, y: end.y))
+            head = -1
+        }
+        // A ponta: duas linhas curtas abrindo para trás de onde a seta chega.
+        let size: CGFloat = 6
+        path.move(to: CGPoint(x: end.x - head * size, y: end.y - size * 0.7))
+        path.addLine(to: end)
+        path.addLine(to: CGPoint(x: end.x - head * size, y: end.y + size * 0.7))
+        return path
+    }
+
+    // MARK: VoiceOver
+
+    private var spoken: String {
+        var parts: [String] = []
+        if let title = step.title { parts.append(title.replacingOccurrences(of: "`", with: "")) }
+        for frame in step.frames {
+            let slots = frame.slots.map { slot -> String in
+                switch slot.value {
+                case .text(let value): "\(slot.name) vale \(value)"
+                case .moved: "\(slot.name) foi movido"
+                case .pointer(let target): "\(slot.name) aponta para \(target)"
+                }
+            }
+            parts.append("Quadro \(frame.name): " + slots.joined(separator: ", "))
+        }
+        for block in step.heap {
+            parts.append(block.freed ? "No heap, \(block.id) foi liberado" : "No heap, \(block.id): \(block.cells.joined(separator: " "))")
+        }
+        return parts.joined(separator: ". ")
+    }
+}
