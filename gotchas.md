@@ -19,6 +19,12 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
   dos erros e dos pânicos batem com as do editor.
 - **Notas que apontam para a biblioteca padrão trazem `/rustc/<hash do commit>/library/…`.**
   O `Diagnostic.parse` tira o prefixo; sobra `library/alloc/src/macros.rs`.
+- **Uma solução certa aparecia de vez em quando como "terminou de forma anormal (código 0)".**
+  Os pipes eram lidos com `readabilityHandler` e, quando o processo acabava, o resto com
+  `readDataToEndOfFile`. Um handler em curso já tinha tirado do pipe o último pedaço, o
+  `test ... ok`, sem guardá-lo ainda. Só acontecia na VM, mais lenta: no Mac o teste de
+  regressão passa até com o código antigo. Regra: leia cada pipe até o EOF e só monte o
+  resultado depois das duas leituras; para confirmar, rode várias soluções na VM.
 - **Os exemplos sem `fn main` são embrulhados num `fn main() {` na linha de cima.** As linhas
   do erro ficam uma à frente das do bloco. Como o bloco não mostra números de linha, ficou
   assim; se um dia mostrar, ponha o `fn main() {` na mesma linha do primeiro comando.
@@ -58,6 +64,10 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
   teste de "empate" com `"mar"` saiu errado na primeira versão.
 - **Um exercício cujo arquivo inicial não compila é Faça compilar**, mesmo que também peça
   para escrever corpos. O teste `starterFails` exige isso.
+- **O leitor de capítulos só tem títulos `## `.** Um `###` aparecia como texto, com os
+  cerquilhas. O teste `headingsAreSecondLevel` recusa outros níveis.
+- **Um intervalo de exemplo também corta no meio de uma letra.** `&"olá mundo"[..3]` cai dentro
+  do `á` e entra em pânico: o teste dos exemplos pegou isso no próprio capítulo de slices.
 - **Diga o código do erro na abertura do bloco** (`rust,compile_fail,E0382`) sempre que o texto
   citar o código: o teste confere com o rustc, e um exemplo que passou a dar outro erro não
   passa despercebido.
