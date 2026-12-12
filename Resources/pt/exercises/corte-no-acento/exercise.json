@@ -29,6 +29,6 @@
     "expect": {
       "panics": true
     },
-    "explanation": "`Belém` tem 5 letras e 6 bytes: o `é` ocupa os bytes 3 e 4. O corte `[..4]` termina entre esses dois bytes, no meio da letra, e Rust entra em pânico com *byte index 4 is not a char boundary* antes do primeiro `println!`. O corte `[..5]` daria `Belé`, e `[..6]`, `Belém`, mas o programa não chega lá."
+    "explanation": "`Belém` tem 5 letras e 6 bytes: o `é` ocupa os bytes 3 e 4. O corte `[..4]` termina entre esses dois bytes, no meio da letra, e Rust entra em pânico com *end byte index 4 is not a char boundary* antes do primeiro `println!`. O corte `[..5]` daria `Belé`, e `[..6]`, `Belém`, mas o programa não chega lá."
   }
 }

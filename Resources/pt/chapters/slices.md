@@ -105,7 +105,7 @@ let pedaco = &ceu[0..2];   // o é ocupa os bytes 1 e 2
 println!("{pedaco}");
 ```
 
-A mensagem diz exatamente isso: *byte index 2 is not a char boundary*. Em texto que vem de fora, como o que o usuário digita, não corte por posições fixas. Procure os limites com métodos que entendem letras, como `split_whitespace`, `find` ou `chars`, que aparecem no capítulo de coleções.
+A mensagem diz exatamente isso: *end byte index 2 is not a char boundary*. Em texto que vem de fora, como o que o usuário digita, não corte por posições fixas. Procure os limites com métodos que entendem letras, como `split_whitespace`, `find` ou `chars`, que aparecem no capítulo de coleções.
 
 Pela mesma razão, não existe `texto[0]` para pegar a primeira letra. Uma posição em bytes não diz onde uma letra começa, e o compilador recusa o índice:
 

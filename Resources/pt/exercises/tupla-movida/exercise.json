@@ -30,6 +30,6 @@
     "expect": {
       "error": "E0382"
     },
-    "explanation": "`ponto` é `(i32, i32)`, que é `Copy`: `let outro = ponto;` copia, e os dois continuam valendo. `ficha` é `(String, i32)`, e o `String` não é `Copy`, então a tupla inteira também não é: `let copia = ficha;` move. Ler `ficha.1` depois disso é usar um valor movido, mesmo sendo um número. O rustc responde com E0382, *use of moved value: `ficha.1`*."
+    "explanation": "`ponto` é `(i32, i32)`, que é `Copy`: `let outro = ponto;` copia, e os dois continuam valendo. `ficha` é `(String, i32)`, e o `String` não é `Copy`, então a tupla inteira também não é: `let copia = ficha;` move. Ler `ficha.1` depois disso é usar um valor movido, mesmo sendo um número. O rustc responde com E0382, *borrow of moved value: `ficha`*."
   }
 }
