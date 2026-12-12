@@ -151,7 +151,9 @@ private struct ExerciseHeader: View {
             VStack(alignment: .leading, spacing: 4) {
                 LabelText(eyebrow, color: Theme.link)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    // Com pouca largura, o conceito encolhe antes do título.
                     Text(exercise.title).font(Theme.screenTitle).foregroundStyle(Theme.text).lineLimit(1)
+                        .layoutPriority(1)
                     Text(exercise.concept)
                         .font(.body)
                         .foregroundStyle(Theme.secondary)

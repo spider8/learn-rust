@@ -42,7 +42,7 @@ Repare nos números: `olá` ocupa 4 bytes, porque o `á` ocupa dois, e por isso 
 ```memoria
 main
   frase: -> a  len 10, cap 10
-  mundo: -> a  do byte 5, len 5
+  mundo: -> a[4]  do byte 5, len 5
 heap
   a: [o l á · m u n d o]
 ```

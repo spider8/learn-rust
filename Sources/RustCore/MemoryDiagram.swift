@@ -15,8 +15,9 @@ import Foundation
 /// `--- título` abre um passo (num desenho de um passo só, pode faltar). Uma linha sem recuo
 /// abre um quadro da pilha, ou o heap. Dentro de um quadro, cada linha é `nome: valor`, e o
 /// valor é um texto, `movido`, ou `-> alvo` seguido de uma nota opcional. O alvo é um bloco do
-/// heap (`a`) ou outra variável (`main.x`). No heap, cada linha é `id: [células]`, `id: texto`
-/// ou `id: liberado`.
+/// heap (`a`), uma célula dele contando do zero (`a[4]`, para uma slice que começa no meio) ou
+/// outra variável (`main.x`). No heap, cada linha é `id: [células]`, `id: texto` ou
+/// `id: liberado`.
 public struct MemoryDiagram: Sendable, Hashable {
     public let steps: [Step]
 
@@ -140,7 +141,8 @@ public struct MemoryDiagram: Sendable, Hashable {
         guard !steps.isEmpty else { throw ParseError(line: 1, message: "desenho vazio") }
 
         for step in steps {
-            let targets = Set(step.heap.map(\.id) + step.frames.flatMap { f in f.slots.map { "\(f.name).\($0.name)" } })
+            let cells = step.heap.flatMap { block in block.cells.indices.map { "\(block.id)[\($0)]" } }
+            let targets = Set(step.heap.map(\.id) + cells + step.frames.flatMap { f in f.slots.map { "\(f.name).\($0.name)" } })
             for frame in step.frames {
                 for slot in frame.slots {
                     if case .pointer(let target) = slot.value, !targets.contains(target) {

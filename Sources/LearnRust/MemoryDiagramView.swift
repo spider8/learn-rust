@@ -143,6 +143,7 @@ private struct StepView: View {
                             .foregroundStyle(Theme.text)
                             .padding(.horizontal, 6)
                             .frame(minWidth: cell, minHeight: cell)
+                            .anchorPreference(key: Anchors.self, value: .bounds) { ["dst:\(block.id)[\(i)]": $0] }
                     }
                 }
                 .fixedSize()
@@ -150,23 +151,24 @@ private struct StepView: View {
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.hairline))
             }
         }
-        .anchorPreference(key: Anchors.self, value: .bounds) { ["dst:\(block.id)": $0] }
+        .transformAnchorPreference(key: Anchors.self, value: .bounds) { $0["dst:\(block.id)"] = $1 }
     }
 
     // MARK: Setas
 
     private func arrows(_ anchors: [String: Anchor<CGRect>], _ proxy: GeometryProxy) -> some View {
-        let links: [(from: CGRect, to: CGRect, toStack: Bool, dangling: Bool)] = step.frames.flatMap { frame in
+        let links: [(from: CGRect, to: CGRect, kind: Target, dangling: Bool)] = step.frames.flatMap { frame in
             frame.slots.compactMap { slot in
                 guard case .pointer(let target) = slot.value,
                       let src = anchors["src:\(frame.name).\(slot.name)"], let dst = anchors["dst:\(target)"] else { return nil }
                 let freed = step.heap.first { $0.id == target }?.freed ?? false
-                return (proxy[src], proxy[dst], target.contains("."), freed)
+                let kind: Target = target.contains(".") ? .stack : target.contains("[") ? .cell : .block
+                return (proxy[src], proxy[dst], kind, freed)
             }
         }
         return ZStack {
             ForEach(Array(links.enumerated()), id: \.offset) { _, link in
-                arrow(from: link.from, to: link.to, toStack: link.toStack)
+                arrow(from: link.from, to: link.to, kind: link.kind)
                     .stroke(link.dangling ? Theme.fail : Theme.link,
                             style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: link.dangling ? [4, 3] : []))
             }
@@ -174,32 +176,43 @@ private struct StepView: View {
         .allowsHitTesting(false)
     }
 
-    /// Do ponto ao alvo. No heap, a seta chega pela esquerda do bloco; na pilha, ela sai pela
-    /// direita do quadro, faz a volta e chega pela direita da linha apontada, na metade de baixo:
-    /// no meio ela cairia no ponto de onde a seta da própria linha sai.
-    private func arrow(from a: CGRect, to b: CGRect, toStack: Bool) -> Path {
+    private enum Target { case block, cell, stack }
+
+    /// Do ponto ao alvo. Num bloco do heap, a seta chega pela esquerda; numa célula, por baixo,
+    /// para mostrar que o ponteiro começa no meio do bloco. Na pilha, ela sai pela direita do
+    /// quadro, faz a volta e chega pela direita da linha apontada, na metade de baixo: no meio
+    /// ela cairia no ponto de onde a seta da própria linha sai.
+    private func arrow(from a: CGRect, to b: CGRect, kind: Target) -> Path {
         let start = CGPoint(x: a.midX, y: a.midY)
         var path = Path()
         path.move(to: start)
         let end: CGPoint
-        let head: CGFloat
-        if toStack {
+        // O sentido em que a seta anda ao chegar, para desenhar a ponta.
+        let direction: CGVector
+        switch kind {
+        case .stack:
             end = CGPoint(x: b.maxX + 2, y: b.midY + b.height * 0.3)
             let bulge = max(start.x, end.x) + 34
             path.addCurve(to: end, control1: CGPoint(x: bulge, y: start.y), control2: CGPoint(x: bulge, y: end.y))
-            head = -1
-        } else {
+            direction = CGVector(dx: -1, dy: 0)
+        case .cell:
+            end = CGPoint(x: b.midX, y: b.maxY + 2)
+            let drop = max(28, start.y - end.y + 28)
+            path.addCurve(to: end, control1: CGPoint(x: start.x + 40, y: start.y), control2: CGPoint(x: end.x, y: end.y + drop))
+            direction = CGVector(dx: 0, dy: -1)
+        case .block:
             end = CGPoint(x: b.minX - 2, y: b.midY)
             let dx = max(24, (end.x - start.x) / 2)
             path.addCurve(to: end, control1: CGPoint(x: start.x + dx, y: start.y), control2: CGPoint(x: end.x - dx, y: end.y))
-            head = 1
+            direction = CGVector(dx: 1, dy: 0)
         }
-        // A ponta: duas linhas curtas abrindo para trás de onde a seta chega. head é o sentido em
-        // que a seta anda ao chegar: 1 para a direita (heap), -1 para a esquerda (pilha).
+        // A ponta: duas linhas curtas abrindo para trás de onde a seta chega.
         let size: CGFloat = 6
-        path.move(to: CGPoint(x: end.x - head * size, y: end.y - size * 0.7))
+        let back = CGPoint(x: end.x - direction.dx * size, y: end.y - direction.dy * size)
+        let side = CGVector(dx: -direction.dy * size * 0.7, dy: direction.dx * size * 0.7)
+        path.move(to: CGPoint(x: back.x + side.dx, y: back.y + side.dy))
         path.addLine(to: end)
-        path.addLine(to: CGPoint(x: end.x - head * size, y: end.y + size * 0.7))
+        path.addLine(to: CGPoint(x: back.x - side.dx, y: back.y - side.dy))
         return path
     }
 
@@ -213,7 +226,7 @@ private struct StepView: View {
                 switch slot.value {
                 case .text(let value): "\(slot.name) vale \(value)"
                 case .moved: "\(slot.name) foi movido"
-                case .pointer(let target): "\(slot.name) aponta para \(target)"
+                case .pointer(let target): "\(slot.name) aponta para \(Self.spoken(target))"
                 }
             }
             parts.append("Quadro \(frame.name): " + slots.joined(separator: ", "))
@@ -222,5 +235,13 @@ private struct StepView: View {
             parts.append(block.freed ? "No heap, \(block.id) foi liberado" : "No heap, \(block.id): \(block.cells.joined(separator: " "))")
         }
         return parts.joined(separator: ". ")
+    }
+
+    /// `a[4]` é lido como "a, a partir da célula 5", contando do um como se fala.
+    private static func spoken(_ target: String) -> String {
+        guard let open = target.firstIndex(of: "["), let index = Int(target[target.index(after: open)...].dropLast()) else {
+            return target
+        }
+        return "\(target[..<open]), a partir da célula \(index + 1)"
     }
 }
