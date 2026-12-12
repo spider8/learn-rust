@@ -109,5 +109,38 @@
       "palindromo",
       "sem-indice"
     ]
+  },
+  {
+    "id": "erros",
+    "title": "Erros com Result",
+    "summary": "Pânico para defeitos, Result para falhas que fazem parte do mundo. unwrap e expect, o operador ?, um enum de erro seu e a conversão entre Option e Result.",
+    "exercises": [
+      "para-no-erro",
+      "ler-porta",
+      "dobro-com-erro",
+      "somar-linhas"
+    ]
+  },
+  {
+    "id": "modulos",
+    "title": "Módulos e visibilidade",
+    "summary": "mod para agrupar, pub para abrir, caminhos com crate, self e super, use, e campos privados que deixam um tipo garantir as próprias regras.",
+    "exercises": [
+      "quem-e-quem",
+      "placar-fechado",
+      "termometro"
+    ]
+  },
+  {
+    "id": "genericos-traits",
+    "title": "Genéricos e traits",
+    "summary": "Uma função para vários tipos, traits como comportamento em comum, métodos padrão, Display à mão e From para o ? converter erros.",
+    "exercises": [
+      "maior-generico",
+      "padrao-ou-proprio",
+      "bichos",
+      "ponto-na-tela",
+      "converter-erro"
+    ]
   }
 ]
