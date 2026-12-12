@@ -3,18 +3,65 @@
     "id": "primeiros-passos",
     "title": "Olá, compilador",
     "summary": "O que é o Rust, como um arquivo de texto vira um executável e por que vale ler com calma cada mensagem do compilador.",
-    "exercises": ["ola", "formatacao"]
+    "exercises": [
+      "ola",
+      "formatacao"
+    ]
   },
   {
     "id": "variaveis",
     "title": "Variáveis e mutabilidade",
     "summary": "Em Rust, um nome guarda um valor que não muda, a menos que você peça. Mutabilidade, sombreamento, constantes e escopo.",
-    "exercises": ["variaveis1", "sombreamento", "constante"]
+    "exercises": [
+      "variaveis1",
+      "sombreamento",
+      "constante"
+    ]
   },
   {
     "id": "tipos-funcoes",
     "title": "Tipos, funções e expressões",
     "summary": "Inteiros com tamanho, conversões explícitas, tuplas e arrays, e a ideia que muda o jeito de escrever: quase tudo em Rust é uma expressão.",
-    "exercises": ["expressoes", "forno", "porcentagem", "volume", "tuplas"]
+    "exercises": [
+      "expressoes",
+      "forno",
+      "porcentagem",
+      "volume",
+      "tuplas"
+    ]
+  },
+  {
+    "id": "controle-de-fluxo",
+    "title": "Controle de fluxo",
+    "summary": "if que devolve valor, loop com break que leva um resultado, while e for. E por que a condição de um if só pode ser um bool.",
+    "exercises": [
+      "condicao",
+      "loop-valor",
+      "collatz",
+      "fibonacci"
+    ]
+  },
+  {
+    "id": "ownership",
+    "title": "Ownership",
+    "summary": "Cada valor tem um dono, e a memória é devolvida quando ele sai de cena. Pilha e heap, move, clone e os tipos Copy.",
+    "exercises": [
+      "copia-ou-move",
+      "tupla-movida",
+      "enfatizar",
+      "medir"
+    ]
+  },
+  {
+    "id": "emprestimo",
+    "title": "Referências e empréstimos",
+    "summary": "Usar um valor sem tomar posse dele. & e &mut, a regra de muitos leitores ou um escritor, e até onde vai um empréstimo.",
+    "exercises": [
+      "emprestar",
+      "ordem-importa",
+      "nota-e-push",
+      "placar",
+      "sem-clone"
+    ]
   }
 ]

@@ -23,6 +23,8 @@ public struct CodeExample: Sendable, Hashable {
     public let panics: Bool
     /// O exemplo existe para mostrar um aviso do compilador (`rust,aviso`).
     public let warns: Bool
+    /// O primeiro erro que o exemplo precisa dar, quando a abertura o diz: `rust,compile_fail,E0382`.
+    public let expectedError: String?
 
     /// `info` é o que vem depois das crases: `rust`, `rust,compile_fail`, `rust,should_panic`,
     /// `rust,aviso`, `rust,ignore`, `text`.
@@ -31,6 +33,7 @@ public struct CodeExample: Sendable, Hashable {
         language = tags.first ?? ""
         panics = tags.contains("should_panic")
         warns = tags.contains("aviso")
+        expectedError = tags.first { $0.hasPrefix("e0") }?.uppercased()
         let isRust = language == "rust" || language.isEmpty && tags.contains("compile_fail")
         if !isRust || tags.contains("ignore") || tags.contains("no_run") {
             mode = .display

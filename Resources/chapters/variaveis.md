@@ -13,7 +13,7 @@ Esse "dar nome" tem um termo técnico que aparece nas mensagens do compilador: *
 
 Uma variável precisa receber valor antes de ser lida. Rust não tem valor padrão implícito, nem `null`: ler uma variável que pode não ter sido inicializada é erro de compilação.
 
-```rust,compile_fail
+```rust,compile_fail,E0381
 let total: i32;
 println!("{total}");
 ```
@@ -22,7 +22,7 @@ println!("{total}");
 
 Toda variável nasce imutável. Depois que o `let` liga o nome ao valor, o valor não muda:
 
-```rust,compile_fail
+```rust,compile_fail,E0384
 let tentativas = 0;
 tentativas = tentativas + 1;
 println!("{tentativas}");
@@ -72,7 +72,7 @@ println!("daqui a um ano: {}", idade + 1);
 
 Com `mut` isso não funciona, porque uma variável mutável muda de valor, mas nunca de tipo:
 
-```rust,compile_fail
+```rust,compile_fail,E0308
 let mut espacos = "   ";
 espacos = espacos.len();
 println!("{espacos}");
@@ -101,7 +101,7 @@ Três coisas separam uma constante de uma variável imutável. A constante nunca
 
 Uma variável existe do `let` até o fim do bloco em que foi declarada. Fora dele, o nome simplesmente não existe:
 
-```rust,compile_fail
+```rust,compile_fail,E0425
 fn main() {
     {
         let mensagem = "só aqui dentro";

@@ -133,7 +133,7 @@ Uma **instrução** faz algo e não produz valor. O `let` é uma instrução, e 
 
 A mesma regra vale para o corpo de uma função. Um ponto e vírgula a mais no fim, e a função passa a não devolver nada:
 
-```rust,compile_fail
+```rust,compile_fail,E0308
 fn dobro(n: i32) -> i32 {
     n * 2;
 }

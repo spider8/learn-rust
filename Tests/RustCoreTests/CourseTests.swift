@@ -20,14 +20,32 @@ let toolchain: Toolchain? = Toolchain.candidates().lazy.compactMap { url -> Tool
     return Toolchain(rustc: url, version: version.trimmingCharacters(in: .whitespacesAndNewlines))
 }.first
 let course = try! Course.load(from: Course.resourceDirectory)
+/// Os exercícios com arquivo para escrever e testes para passar; os de previsão ficam de fora.
+let graded = course.exercises.filter { $0.kind != .predict }
+let predictions = course.exercises.filter { $0.kind == .predict }
 
 @Suite struct CourseLoading {
-    @Test func everyExerciseHasTests() {
+    @Test func everyExerciseHasTests() throws {
         #expect(!course.exercises.isEmpty)
-        for exercise in course.exercises {
+        for exercise in graded {
             #expect(!exercise.testCases.isEmpty, "\(exercise.id) sem testes")
             #expect(!exercise.hints.isEmpty, "\(exercise.id) sem dicas")
         }
+        for exercise in predictions {
+            let prediction = try #require(exercise.prediction)
+            #expect(prediction.options.count >= 3, "\(exercise.id): poucas opções")
+            #expect(Set(prediction.options.map(\.id)).count == prediction.options.count)
+            let expect = prediction.expect
+            #expect([expect.error != nil, expect.output != nil, expect.panics == true].filter { $0 }.count == 1,
+                    "\(exercise.id): a expectativa diz uma coisa só")
+        }
+    }
+
+    @Test func forbiddenWordsIgnoreCommentsAndStrings() throws {
+        let exercise = try #require(course.exercises.first { !$0.forbidden.isEmpty })
+        let word = exercise.forbidden[0].word
+        #expect(exercise.violations(in: "// \(word)\nlet s = \"\(word)\";\nlet x = 1;").isEmpty)
+        #expect(exercise.violations(in: "let a = \(word)ar();\nlet b = x.\(word)();").map(\.line) == [2])
     }
 
     @Test func exerciseIdsAreUnique() {
@@ -54,7 +72,7 @@ let course = try! Course.load(from: Course.resourceDirectory)
 
 @Suite(.serialized) struct Grading {
     /// A solução de referência passa em todos os testes, pelo mesmo caminho que o app usa.
-    @Test(.enabled(if: toolchain != nil), arguments: course.exercises)
+    @Test(.enabled(if: toolchain != nil), arguments: graded)
     func solutionPasses(_ exercise: Exercise) async {
         let runner = RustRunner(toolchain: toolchain!)
         let outcome = await runner.test(exercise, code: exercise.solution)
@@ -68,7 +86,7 @@ let course = try! Course.load(from: Course.resourceDirectory)
     }
 
     /// O código inicial não passa em tudo: o exercício tem o que fazer.
-    @Test(.enabled(if: toolchain != nil), arguments: course.exercises)
+    @Test(.enabled(if: toolchain != nil), arguments: graded)
     func starterFails(_ exercise: Exercise) async {
         let runner = RustRunner(toolchain: toolchain!)
         let outcome = await runner.test(exercise, code: exercise.starter)
@@ -77,6 +95,8 @@ let course = try! Course.load(from: Course.resourceDirectory)
             #expect(exercise.kind == .fix, "\(exercise.id): o código inicial de um exercício de escrever deve compilar")
         case .ran(let results, _):
             #expect(results.contains { !$0.passed }, "\(exercise.id): o código inicial já passa em tudo")
+        case .rejected:
+            #expect(exercise.kind == .refactor, "\(exercise.id): só um exercício de refatorar começa com palavra proibida")
         case .failed(let message):
             Issue.record("\(exercise.id): \(message)")
         }
@@ -103,6 +123,39 @@ let course = try! Course.load(from: Course.resourceDirectory)
     }
 }
 
+/// A resposta certa de cada previsão é o que o rustc faz de verdade com o programa.
+@Suite(.serialized) struct Predictions {
+    @Test(.enabled(if: toolchain != nil), arguments: predictions)
+    func answerMatchesTheCompiler(_ exercise: Exercise) async throws {
+        let expect = try #require(exercise.prediction?.expect)
+        let outcome = await RustRunner(toolchain: toolchain!).run(exercise.starter, fileName: exercise.fileName)
+        if let code = expect.error {
+            #expect(outcome.errors.first?.code == code,
+                    "\(exercise.id): esperava \(code), veio \(outcome.errors.map { $0.code ?? $0.message })")
+        } else {
+            let process = try #require(outcome.process, "\(exercise.id) não compilou: \(outcome.errors.map(\.message))")
+            if expect.panics == true {
+                #expect(outcome.panic != nil, "\(exercise.id) devia entrar em pânico")
+            } else {
+                #expect(process.stdout == expect.output, "\(exercise.id) imprimiu \(process.stdout.debugDescription)")
+                #expect(process.status == 0)
+            }
+        }
+    }
+}
+
+/// Todo diagrama de memória dos capítulos se lê sem erro.
+@Test func everyMemoryDiagramParses() throws {
+    var parsed = 0
+    for chapter in course.chapters {
+        for example in CodeExample.all(in: chapter.text) where example.language == "memoria" {
+            #expect(throws: Never.self, "\(chapter.id)") { try MemoryDiagram(example.display) }
+            parsed += 1
+        }
+    }
+    #expect(parsed > 0)
+}
+
 /// Todo exemplo dos capítulos faz o que o texto promete: compila e roda sem erro, entra em
 /// pânico quando é `should_panic`, e não compila quando é `compile_fail`.
 @Suite(.serialized) struct ChapterExamples {
@@ -119,6 +172,10 @@ let course = try! Course.load(from: Course.resourceDirectory)
             switch example.mode {
             case .compileFail:
                 #expect(!outcome.compiled, "\(name) devia não compilar")
+                if let code = example.expectedError {
+                    #expect(outcome.errors.first?.code == code,
+                            "\(name): esperava \(code), veio \(outcome.errors.map { $0.code ?? $0.message })")
+                }
             case .run:
                 guard let process = outcome.process else {
                     Issue.record("\(name) não compilou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
