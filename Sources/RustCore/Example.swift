@@ -19,11 +19,18 @@ public struct CodeExample: Sendable, Hashable {
     /// O que vai para o compilador: com as linhas escondidas e, sem `fn main`, dentro de uma.
     public let source: String
     public let language: String
+    /// O exemplo termina em `panic!` de propósito (`rust,should_panic`).
+    public let panics: Bool
+    /// O exemplo existe para mostrar um aviso do compilador (`rust,aviso`).
+    public let warns: Bool
 
-    /// `info` é o que vem depois das crases: `rust`, `rust,compile_fail`, `rust,ignore`, `text`.
+    /// `info` é o que vem depois das crases: `rust`, `rust,compile_fail`, `rust,should_panic`,
+    /// `rust,aviso`, `rust,ignore`, `text`.
     public init(info: String, body: String) {
         let tags = info.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
         language = tags.first ?? ""
+        panics = tags.contains("should_panic")
+        warns = tags.contains("aviso")
         let isRust = language == "rust" || language.isEmpty && tags.contains("compile_fail")
         if !isRust || tags.contains("ignore") || tags.contains("no_run") {
             mode = .display
@@ -55,5 +62,26 @@ public struct CodeExample: Sendable, Hashable {
     static func isHidden(_ line: String) -> Bool {
         let trimmed = line.drop { $0 == " " }
         return trimmed == "#" || trimmed.hasPrefix("# ")
+    }
+
+    /// Os blocos cercados por crases de um texto em Markdown, na ordem.
+    public static func all(in markdown: String) -> [CodeExample] {
+        var out: [CodeExample] = []
+        var open: (info: String, lines: [String])?
+        for line in markdown.components(separatedBy: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if var block = open {
+                if trimmed.hasPrefix("```") {
+                    out.append(CodeExample(info: block.info, body: block.lines.joined(separator: "\n")))
+                    open = nil
+                } else {
+                    block.lines.append(line)
+                    open = block
+                }
+            } else if trimmed.hasPrefix("```") {
+                open = (String(trimmed.dropFirst(3)).trimmingCharacters(in: .whitespaces), [])
+            }
+        }
+        return out
     }
 }

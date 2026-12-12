@@ -63,8 +63,8 @@ struct CodeBlock: View {
             .help(app.runner == nil ? "Instale o Rust para rodar os exemplos" : "Compilar e rodar este exemplo")
             if running {
                 ProgressView().controlSize(.small)
-            } else if example.mode == .compileFail, outcome == nil {
-                Text("Este exemplo não compila de propósito.")
+            } else if outcome == nil, let note {
+                Text(note)
                     .font(.callout)
                     .foregroundStyle(Theme.secondary)
             }
@@ -83,6 +83,14 @@ struct CodeBlock: View {
         .padding(.vertical, 8)
     }
 
+    /// O que esperar do exemplo, quando ele não termina bem de propósito.
+    private var note: String? {
+        if example.mode == .compileFail { return "Este exemplo não compila de propósito." }
+        if example.panics { return "Este exemplo termina em pânico de propósito." }
+        if example.warns { return "Este exemplo compila com um aviso." }
+        return nil
+    }
+
     private func run(_ app: AppModel) {
         guard let runner = app.runner else { return }
         running = true
@@ -99,7 +107,7 @@ struct CodeBlock: View {
 struct RunOutput: View {
     let outcome: RunOutcome
     let fileName: String
-    /// Nos exemplos dos capítulos: sem os avisos e com menos espaço.
+    /// Nos exemplos dos capítulos: num erro de compilação, só os erros, sem os avisos.
     var compact = false
     var onReveal: ((Int) -> Void)?
     @Environment(\.textScale) private var scale
@@ -117,7 +125,7 @@ struct RunOutput: View {
                 if process.stdout.isEmpty, process.stderr.isEmpty {
                     Text("O programa não imprimiu nada.").font(.callout).foregroundStyle(Theme.secondary)
                 }
-                if !compact, !outcome.warnings.isEmpty {
+                if !outcome.warnings.isEmpty {
                     DiagnosticList(diagnostics: outcome.warnings, file: fileName, onReveal: onReveal)
                 }
             } else {

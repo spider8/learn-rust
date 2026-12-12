@@ -102,3 +102,39 @@ let course = try! Course.load(from: Course.resourceDirectory)
         #expect(checked > 0)
     }
 }
+
+/// Todo exemplo dos capítulos faz o que o texto promete: compila e roda sem erro, entra em
+/// pânico quando é `should_panic`, e não compila quando é `compile_fail`.
+@Suite(.serialized) struct ChapterExamples {
+    static let examples: [(chapter: String, index: Int, example: CodeExample)] = course.chapters.flatMap { chapter in
+        CodeExample.all(in: chapter.text).enumerated().map { (chapter.id, $0.offset + 1, $0.element) }
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func everyExampleBehaves() async {
+        let runner = RustRunner(toolchain: toolchain!)
+        var ran = 0
+        for (chapter, index, example) in Self.examples where example.runnable {
+            let outcome = await runner.run(example.source)
+            let name = "\(chapter), exemplo \(index)"
+            switch example.mode {
+            case .compileFail:
+                #expect(!outcome.compiled, "\(name) devia não compilar")
+            case .run:
+                guard let process = outcome.process else {
+                    Issue.record("\(name) não compilou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
+                    continue
+                }
+                if example.panics {
+                    #expect(outcome.panic != nil, "\(name) devia entrar em pânico")
+                } else {
+                    #expect(process.status == 0 && !process.timedOut, "\(name) terminou com \(process.status): \(process.stderr)")
+                }
+                #expect(outcome.warnings.isEmpty != example.warns, "\(name): avisos \(outcome.warnings.map(\.message))")
+            case .display:
+                break
+            }
+            ran += 1
+        }
+        #expect(ran > 0)
+    }
+}
