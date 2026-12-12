@@ -144,6 +144,20 @@ let predictions = course.exercises.filter { $0.kind == .predict }
     }
 }
 
+/// O leitor de capítulos só entende títulos `## `: um `###` ou `#` apareceria como texto.
+@Test func headingsAreSecondLevel() {
+    for chapter in course.chapters {
+        var inCode = false
+        for line in chapter.text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("```") { inCode.toggle(); continue }
+            if !inCode, trimmed.hasPrefix("#") {
+                #expect(trimmed.hasPrefix("## "), "\(chapter.id): \(trimmed)")
+            }
+        }
+    }
+}
+
 /// Todo diagrama de memória dos capítulos se lê sem erro.
 @Test func everyMemoryDiagramParses() throws {
     var parsed = 0

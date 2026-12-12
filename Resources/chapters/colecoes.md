@@ -18,14 +18,14 @@ println!("{} tarefas, {} notas: {notas:?}", tarefas.len(), notas.len());
 
 O `Vec` vazio precisa da anotação de tipo, porque nada nele diz o que vai guardar. Com `vec![7, 9, 4]`, o compilador deduz `Vec<i32>`.
 
-Por dentro, um `Vec` é como um `String`: na pilha, ponteiro, `len` e `cap`; no heap, os itens lado a lado. O `cap` é o espaço já reservado. Enquanto `len` não passa dele, um `push` só escreve no próximo espaço livre. Quando passa, o `Vec` reserva um pedaço maior, copia os itens e devolve o antigo, como o capítulo de empréstimos mostrou. Quem já sabe quantos itens vêm pode reservar o espaço de uma vez, com `Vec::with_capacity(4)`:
+Por dentro, um `Vec` é como um `String`: na pilha, ponteiro, `len` e `cap`; no heap, os itens lado a lado. O `cap` é o espaço já reservado. Enquanto `len` não passa dele, um `push` só escreve no próximo espaço livre. Quando passa, o `Vec` reserva um pedaço maior, copia os itens e devolve o antigo, como o capítulo de empréstimos mostrou. Quem já sabe quantos itens vêm pode reservar o espaço de uma vez, com `Vec::with_capacity(4)`. No desenho, `_` é um espaço reservado e ainda vazio:
 
 ```memoria
 --- `Vec::with_capacity(4)` depois de três `push`
 main
   notas: -> a  len 3, cap 4
 heap
-  a: [7 9 4 ·]
+  a: [7 9 4 _]
 --- depois do quarto `push`: coube no espaço reservado
 main
   notas: -> a  len 4, cap 4
@@ -33,7 +33,7 @@ heap
   a: [7 9 4 10]
 ```
 
-### Ler um item
+## Ler um item do Vec
 
 Há dois jeitos, e a diferença importa:
 
@@ -47,7 +47,7 @@ println!("{segunda} {talvez:?} {fora:?}");
 
 `notas[10]` entra em pânico, como num array. `get` devolve um `Option`, e o caso em que o item não existe vira um `None` para tratar. Use o índice quando um item fora do lugar seria um defeito do programa, e `get` quando a posição vem de fora e pode mesmo não existir.
 
-### Percorrer
+## Percorrer um Vec
 
 O `for` percorre um `Vec` de três jeitos, conforme o que se faz com os itens:
 
