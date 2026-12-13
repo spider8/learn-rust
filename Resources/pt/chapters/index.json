@@ -240,5 +240,17 @@
       "resumo-estacoes",
       "relatorio-estacoes"
     ]
+  },
+  {
+    "id": "projetos-praticos",
+    "title": "Projetos práticos",
+    "summary": "Construa o núcleo de cinco projetos completos: calculadora, sistema bancário, analisador de texto, gerenciador de tarefas e processador paralelo.",
+    "exercises": [
+      "proj-calculadora",
+      "proj-banco",
+      "proj-analisador",
+      "proj-tarefas",
+      "proj-processador"
+    ]
   }
 ]

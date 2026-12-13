@@ -240,5 +240,17 @@
       "resumo-estacoes",
       "relatorio-estacoes"
     ]
+  },
+  {
+    "id": "projetos-praticos",
+    "title": "Practical projects",
+    "summary": "Build the core of five complete projects: terminal calculator, banking system, text analyzer, task manager and parallel file processor.",
+    "exercises": [
+      "proj-calculadora",
+      "proj-banco",
+      "proj-analisador",
+      "proj-tarefas",
+      "proj-processador"
+    ]
   }
 ]

@@ -154,6 +154,7 @@ public struct PlaygroundExperiment: Identifiable, Hashable, Sendable {
         case memory
         case compare
         case cargo
+        case projects
 
         public var id: String { rawValue }
 
@@ -163,6 +164,7 @@ public struct PlaygroundExperiment: Identifiable, Hashable, Sendable {
             case .memory: language.t("Memory & allocation", "Memória e alocação")
             case .compare: language.t("Compare implementations", "Comparar implementações")
             case .cargo: language.t("Multi-file & Cargo", "Múltiplos arquivos e Cargo")
+            case .projects: language.t("Practical projects", "Projetos práticos")
             }
         }
 
@@ -172,6 +174,7 @@ public struct PlaygroundExperiment: Identifiable, Hashable, Sendable {
             case .memory: "memorychip"
             case .compare: "gauge.with.dots.needle.67percent"
             case .cargo: "shippingbox"
+            case .projects: "hammer"
             }
         }
     }
@@ -218,7 +221,7 @@ public struct PlaygroundExperiment: Identifiable, Hashable, Sendable {
     }
 
     public static func library(_ language: AppLanguage) -> [PlaygroundExperiment] {
-        language == .pt ? portugueseLibrary : englishLibrary
+        language == .pt ? (portugueseLibrary + portugueseProjects) : (englishLibrary + englishProjects)
     }
 
     // MARK: - Biblioteca em português
