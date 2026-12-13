@@ -252,5 +252,47 @@
       "proj-tarefas",
       "proj-processador"
     ]
+  },
+  {
+    "id": "arquivos-json",
+    "title": "Arquivos, JSON e ferramentas",
+    "summary": "Persista dados com std::fs, entenda Serde e JSON e use Clippy e Rustfmt para escrever Rust idiomático.",
+    "exercises": [
+      "caminho-join",
+      "salvar-config",
+      "json-escapar",
+      "clippy-idiomatico"
+    ]
+  },
+  {
+    "id": "trait-objects",
+    "title": "Trait objects",
+    "summary": "Despacho dinâmico com &dyn Trait e Box<dyn Trait>, ponteiros gordos, vtables e compatibilidade com dyn.",
+    "exercises": [
+      "tamanho-dyn",
+      "objeto-seguro",
+      "despacho-dinamico"
+    ]
+  },
+  {
+    "id": "async-tokio",
+    "title": "Async/await e Tokio",
+    "summary": "Como Future, Poll e executores funcionam na biblioteca padrão e como estruturar concorrência assíncrona com Tokio.",
+    "exercises": [
+      "futuro-preguicoso",
+      "executar-futuro",
+      "combinar-futuros"
+    ]
+  },
+  {
+    "id": "macros-unsafe",
+    "title": "Macros e Unsafe Rust",
+    "summary": "Escreva macros declarativas higiênicas com macro_rules! e isole ponteiros crus em abstrações seguras.",
+    "exercises": [
+      "macro-higiene",
+      "macro-mapa",
+      "bloco-unsafe",
+      "trocar-ponteiro"
+    ]
   }
 ]

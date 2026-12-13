@@ -334,6 +334,30 @@ import Testing
         #expect(errOutcome.errors.first?.line(in: "lib.rs") == 2)
     }
 
+    @Test(.enabled(if: toolchain?.rustfmt != nil)) func formatsCodeWithRustfmt() async throws {
+        let formatted = await runner!.format("fn main(){let x=1+2;println!(\"{x}\");}")
+        guard case .formatted(let output) = formatted else {
+            Issue.record("rustfmt falhou: \(formatted)")
+            return
+        }
+        #expect(output.contains("let x = 1 + 2;"))
+        #expect(output.contains("\n"))
+    }
+
+    @Test(.enabled(if: toolchain?.cargo != nil && toolchain?.hasClippy == true)) func lintsProjectWithClippy() async throws {
+        let ws = PlaygroundWorkspace.single("""
+        fn main() {
+            let v = vec![1, 2, 3];
+            if v.len() == 0 {
+                println!("empty");
+            }
+        }
+        """, engine: .cargo)
+        let outcome = await runner!.clippy(ws)
+        #expect(outcome.compiled)
+        #expect(outcome.warnings.contains { $0.lint?.contains("len_zero") == true || $0.message.contains("is_empty") })
+    }
+
     @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
     func everyExperimentRunsCleanly(_ language: AppLanguage) async throws {
         let runner = RustRunner(toolchain: toolchain!, language: language)

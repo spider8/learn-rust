@@ -102,6 +102,32 @@ final class Playground {
         execute(test: true)
     }
 
+    func runClippy() {
+        guard let runner = app?.runner else { return }
+        task?.cancel()
+        running = true
+        lastRunWasTest = false
+        let snapshot = workspace
+        ranFiles = snapshot.files
+        task = Task {
+            let result = await runner.clippy(snapshot)
+            guard !Task.isCancelled else { return }
+            outcome = result
+            running = false
+        }
+    }
+
+    func formatActiveFile() async -> String? {
+        guard let runner = app?.runner, workspace.activeFile.hasSuffix(".rs") else { return nil }
+        switch await runner.format(code) {
+        case .formatted(let formatted):
+            code = formatted
+            return nil
+        case .failed(let message):
+            return message
+        }
+    }
+
     private func execute(test: Bool) {
         guard let runner = app?.runner else { return }
         task?.cancel()
@@ -372,6 +398,38 @@ struct PlaygroundView: View {
                     .font(.caption)
                     .foregroundStyle(Theme.pass)
                     .lineLimit(1)
+            }
+            if app.playground.workspace.activeFile.hasSuffix(".rs"), app.toolchainState.toolchain?.rustfmt != nil {
+                Button {
+                    Task {
+                        if let err = await app.playground.formatActiveFile() {
+                            exportStatus = err
+                        } else {
+                            exportStatus = app.t("Formatted", "Formatado")
+                        }
+                        try? await Task.sleep(for: .seconds(3))
+                        exportStatus = nil
+                    }
+                } label: {
+                    Label(app.t("Format", "Formatar"), systemImage: "text.alignleft")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Theme.secondary)
+                }
+                .buttonStyle(.plain)
+                .help(app.t("Format the active file with rustfmt", "Formatar o arquivo atual com rustfmt"))
+            }
+            if app.toolchainState.toolchain?.hasClippy == true, app.toolchainState.toolchain?.cargo != nil {
+                Button {
+                    bottomTab = .output
+                    app.playground.runClippy()
+                } label: {
+                    Label("Clippy", systemImage: "wand.and.stars")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Theme.secondary)
+                }
+                .buttonStyle(.plain)
+                .disabled(app.playground.running)
+                .help(app.t("Lint the project with cargo clippy", "Analisar o projeto com cargo clippy"))
             }
             Button {
                 exportCargoProject()

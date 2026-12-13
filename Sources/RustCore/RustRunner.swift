@@ -285,6 +285,78 @@ public actor RustRunner {
         }
     }
 
+    public enum FormatOutcome: Sendable {
+        case formatted(String)
+        case failed(String)
+    }
+
+    /// Formata código Rust usando o `rustfmt` instalado junto ao `rustc`.
+    public func format(_ code: String) async -> FormatOutcome {
+        guard let rustfmt = toolchain.rustfmt else {
+            return .failed(t("rustfmt was not found next to rustc.", "O rustfmt não foi encontrado ao lado do rustc."))
+        }
+        do {
+            let result = try await ProcessRunner.run(
+                rustfmt,
+                arguments: ["--edition", Toolchain.edition, "--emit", "stdout"],
+                environment: toolchain.environment,
+                stdin: code,
+                timeout: .seconds(10),
+                outputLimit: 1024 * 1024
+            )
+            guard result.succeeded else {
+                let err = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+                return .failed(err.isEmpty ? t("rustfmt could not format this code.", "O rustfmt não conseguiu formatar este código.") : err)
+            }
+            return .formatted(result.stdout)
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    /// Executa `cargo clippy` no projeto do Rascunho e devolve os diagnósticos e avisos idiomáticos.
+    public func clippy(_ workspace: PlaygroundWorkspace) async -> RunOutcome {
+        let clock = ContinuousClock()
+        let start = clock.now
+        guard let cargoURL = toolchain.cargo, toolchain.hasClippy else {
+            return RunOutcome(diagnostics: [Self.appError(t("cargo clippy was not found next to rustc.", "O cargo clippy não foi encontrado ao lado do rustc."))],
+                              process: nil, compileTime: .zero, panic: nil)
+        }
+        guard let dir = try? makeWorkDirectory() else {
+            return RunOutcome(diagnostics: [Self.appError(t("Could not create the temporary folder.", "Não deu para criar a pasta temporária."))],
+                              process: nil, compileTime: .zero, panic: nil)
+        }
+        defer { try? FileManager.default.removeItem(at: dir) }
+        do {
+            try workspace.writeCargoProject(to: dir)
+            var args = ["clippy", "--all-targets", "--message-format=json", "--color", "never"]
+            if !workspace.hasExternalDependencies { args.append("--offline") }
+            var env = toolchain.environment
+            let targetDir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("LearnRust/cargo-target", isDirectory: true)
+            try? FileManager.default.createDirectory(at: targetDir, withIntermediateDirectories: true)
+            env["CARGO_TARGET_DIR"] = targetDir.path
+            let result = try await ProcessRunner.run(cargoURL, arguments: args, in: dir, environment: env,
+                                                     timeout: .seconds(30), outputLimit: 2 * 1024 * 1024)
+            let parsed = Diagnostic.parseCargo(stdout: result.stdout, stderr: result.stderr)
+            let elapsed = clock.now - start
+            guard result.status == 0 else {
+                let shown = parsed.diagnostics.contains { $0.level == .error } ? parsed.diagnostics
+                    : parsed.diagnostics + [Self.appError(t("cargo clippy failed.", "O cargo clippy falhou."))]
+                return RunOutcome(diagnostics: shown, process: nil, compileTime: elapsed, panic: nil)
+            }
+            let message = parsed.diagnostics.isEmpty
+                ? t("Clippy found no warnings.\n", "O Clippy não encontrou avisos.\n")
+                : t("Clippy finished with \(parsed.diagnostics.count) suggestion(s).\n",
+                    "O Clippy terminou com \(parsed.diagnostics.count) sugestão(ões).\n")
+            let summary = ProcessResult(status: 0, stdout: message, stderr: "", timedOut: false, truncated: false, duration: .zero)
+            return RunOutcome(diagnostics: parsed.diagnostics, process: summary, compileTime: elapsed, panic: nil)
+        } catch {
+            return RunOutcome(diagnostics: [Self.appError(t("Could not run clippy: ", "Não deu para rodar o clippy: ") + error.localizedDescription)],
+                              process: nil, compileTime: clock.now - start, panic: nil)
+        }
+    }
+
     // MARK: Apoio
 
     private func rustc(_ arguments: [String], in dir: URL) async throws -> ProcessResult {

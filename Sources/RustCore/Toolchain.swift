@@ -8,17 +8,23 @@ public struct Toolchain: Sendable, Equatable {
     public let rustc: URL
     /// `cargo` na mesma pasta do `rustc`, quando disponível.
     public let cargo: URL?
+    /// `rustfmt` na mesma pasta do `rustc`, quando disponível.
+    public let rustfmt: URL?
+    /// `cargo-clippy` na mesma pasta do `rustc`, quando disponível.
+    public let hasClippy: Bool
     /// "rustc 1.100.1 (20ddd0171 2026-11-25)"
     public let version: String
 
-    public init(rustc: URL, cargo: URL? = nil, version: String) {
+    public init(rustc: URL, cargo: URL? = nil, rustfmt: URL? = nil, hasClippy: Bool? = nil, version: String) {
         self.rustc = rustc
-        self.cargo = cargo ?? Self.cargoBeside(rustc)
+        self.cargo = cargo ?? Self.toolBeside(rustc, named: "cargo")
+        self.rustfmt = rustfmt ?? Self.toolBeside(rustc, named: "rustfmt")
+        self.hasClippy = hasClippy ?? (Self.toolBeside(rustc, named: "cargo-clippy") != nil)
         self.version = version
     }
 
-    public static func cargoBeside(_ rustc: URL) -> URL? {
-        let candidate = rustc.deletingLastPathComponent().appendingPathComponent("cargo")
+    public static func toolBeside(_ rustc: URL, named tool: String) -> URL? {
+        let candidate = rustc.deletingLastPathComponent().appendingPathComponent(tool)
         return FileManager.default.isExecutableFile(atPath: candidate.path) ? candidate : nil
     }
 

@@ -22,10 +22,10 @@ e resolvendo exercícios corrigidos por testes, com o rustc da sua máquina.
 
 ## O que tem dentro
 
-- **20 capítulos**, de *Olá, compilador* até *Revisão cumulativa*, passando por ownership, empréstimos, slices, structs, enums, coleções, erros, módulos, genéricos e traits, lifetimes, closures e iteradores, smart pointers, mutabilidade interior, concorrência e escrita de testes. São 163 blocos de Rust, 156 deles executáveis no app, incluindo os que não compilam de propósito, e 20 desenhos da pilha e do heap.
-- **102 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve funções (ou asserções que detectam implementações com defeito) até os 305 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
-- **Rascunho:** laboratório Rust com vários arquivos, **19 experimentos interativos** (básicos e `stdin`, memória e alocação, comparação de implementações, múltiplos arquivos e Cargo), **16 exemplos dos capítulos**, aba **Entrada (`stdin`)**, perfis **Depuração/Release**, `// rustc --test` e suporte local ao **Cargo** (`cargo build`, `cargo test` e exportação).
-- **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 22) trazem uma explicação curta no idioma escolhido, além da mensagem original e do `rustc --explain` completo.
+- **25 capítulos**, de *Olá, compilador* até *Macros e Unsafe Rust*, cobrindo ownership, empréstimos, slices, structs, enums, coleções, erros, módulos, genéricos e traits, lifetimes, closures e iteradores, smart pointers, mutabilidade interior, concorrência, escrita de testes, revisão cumulativa, 5 projetos práticos, arquivos e JSON (`serde`), Clippy e Rustfmt, trait objects, `async`/`await` e Tokio, macros e Rust `unsafe`. São 179 blocos de Rust, 170 deles executáveis no app, incluindo os que não compilam de propósito, e 24 desenhos da pilha e do heap.
+- **121 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve funções (ou asserções que detectam implementações com defeito) até os 346 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
+- **Rascunho:** laboratório Rust com vários arquivos, **24 experimentos interativos e projetos Cargo completos** (básicos e `stdin`, memória e alocação, comparação de implementações, múltiplos arquivos e Cargo, e 5 projetos práticos), **21 exemplos dos capítulos**, aba **Entrada (`stdin`)**, perfis **Depuração/Release**, `// rustc --test` e suporte local a **Cargo**, **rustfmt** e **Clippy**.
+- **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502, E0038, E0133 e outros 22) trazem uma explicação curta no idioma escolhido, além da mensagem original e do `rustc --explain` completo.
 
 O app inteiro existe em português e em inglês: interface, capítulos, exercícios, testes e explicações. O menu **Idioma** troca na hora, e cada idioma guarda o próprio progresso. Na primeira abertura o app usa o primeiro idioma de preferência do macOS (qualquer variante de português abre em português; o resto, em inglês). Nada sai da sua máquina: o app chama o `rustc` local.
 
@@ -151,6 +151,25 @@ As dicas abrem uma de cada vez. A solução fica a um clique, com confirmação,
 | 20 | Totais por estação | Implemente | BTreeMap, i64 e ordenação |
 | 20 | Filtrar e destacar | Implemente | lifetimes, iteradores e Option |
 | 20 | Relatório completo | Implemente | revisão cumulativa do curso |
+| 21 | Projeto · Calculadora | Implemente | parser recursivo, precedência e Result |
+| 21 | Projeto · Sistema bancário | Implemente | invariantes, centavos em i64 e transferências atômicas |
+| 21 | Projeto · Analisador de texto | Implemente | Unicode, HashMap e ordenação determinística |
+| 21 | Projeto · Gerenciador de tarefas | Implemente | CRUD em memória e serialização textual |
+| 21 | Projeto · Processador paralelo | Implemente | threads em lote, JoinHandle e agregação ordenada |
+| 22 | Juntar um caminho absoluto | Preveja | Path::join com raiz |
+| 22 | Salvar e ler configuração | Implemente | std::fs, Path e BTreeMap |
+| 22 | Serializar para JSON | Implemente | escape de strings e formato JSON |
+| 22 | No estilo do Clippy | Refatore | is_empty e sem clone desnecessário |
+| 23 | O peso do dyn | Preveja | ponteiro gordo de Box<dyn Trait> |
+| 23 | Tornar compatível com dyn | Faça compilar | compatibilidade com dyn e E0038 |
+| 23 | Fila heterogênea de regras | Implemente | Vec<Box<dyn Trait>> e polimorfismo |
+| 24 | Um futuro que ninguém esperou | Preveja | execução preguiçosa de async fn |
+| 24 | Implementar um Future | Implemente | Future, Pin e Poll |
+| 24 | Juntar dois futuros | Implemente | combinador join em Future |
+| 25 | A macro muda minha variável? | Preveja | higiene em macro_rules! |
+| 25 | Macro para HashMap | Implemente | macro_rules! com repetições |
+| 25 | Ler através de um ponteiro cru | Faça compilar | ponteiros crus e E0133 |
+| 25 | Troca segura sobre unsafe | Implemente | invariantes de segurança e ptr::swap |
 
 Num exercício **Preveja**, o programa é só leitura. Depois de responder, o app mostra se acertou, explica por quê e compila o programa de verdade, com a saída ou o erro do rustc ao lado da explicação. Num **Refatore**, as palavras proibidas (fora de comentários e textos entre aspas) recusam a resposta antes de compilar, com a linha de cada uma.
 
@@ -160,7 +179,7 @@ Num exercício **Preveja**, o programa é só leitura. Depois de responder, o ap
 
 ![Rascunho com o erro E0382](docs/screenshots/pt-BR/playground.png)
 
-O Rascunho executa projetos de um ou vários arquivos via `rustc` ou **Cargo**, em **Depuração** (onde estouro de inteiro e índice fora do vetor viram `panic!`) ou **Release** (com otimizações ativadas para comparar implementações). Use a barra de abas para criar módulos `.rs`, editar o `Cargo.toml` ou exportar uma pasta de projeto Cargo; use a aba **Entrada (`stdin`)** para enviar dados à entrada padrão; aperte **⌘↩** para executar e **⇧⌘↩** para rodar testes (`rustc --test` ou `cargo test`). O painel traz 19 experimentos interativos por categoria (stdin, tamanhos de tipos e realocações, comparação de implementações, múltiplos arquivos e Cargo) além dos 16 exemplos dos capítulos. A execução é interrompida depois de 5 segundos e o projeto fica salvo entre sessões.
+O Rascunho executa projetos de um ou vários arquivos via `rustc` ou **Cargo**, em **Depuração** (onde estouro de inteiro e índice fora do vetor viram `panic!`) ou **Release** (com otimizações ativadas para comparar implementações). Use a barra de abas para criar módulos `.rs`, editar o `Cargo.toml`, formatar com `rustfmt`, analisar com `cargo clippy` ou exportar uma pasta de projeto Cargo; use a aba **Entrada (`stdin`)** para enviar dados à entrada padrão; aperte **⌘↩** para executar e **⇧⌘↩** para rodar testes (`rustc --test` ou `cargo test`). O painel traz 24 experimentos interativos e projetos práticos completos por categoria além dos 21 exemplos dos capítulos. A execução é interrompida depois de 5 segundos e o projeto fica salvo entre sessões.
 
 ## Como rodar
 
@@ -192,10 +211,10 @@ O progresso (código de cada exercício, dicas abertas, capítulos lidos e o Ras
 swift test
 ```
 
-Os 46 testes (alguns repetidos para cada exercício ou idioma), com o rustc instalado, conferem nos dois idiomas que:
+Os 48 testes (alguns repetidos para cada exercício ou idioma), com o rustc instalado, conferem nos dois idiomas que:
 
 - a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila, e o código de erro que o exercício cita é o que o rustc dá; nos **Refatore** ele usa a palavra proibida);
-- 94 respostas erradas plausíveis por idioma falham em pelo menos um teste ou são recusadas;
+- 105 respostas erradas plausíveis por idioma falham em pelo menos um teste ou são recusadas;
 - a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo erro, a mesma saída ou o mesmo pânico;
 - cada exemplo dos capítulos faz o que o texto diz: compila e roda sem avisos, não compila (com o código de erro que o texto cita), entra em pânico ou avisa, conforme a marca do bloco;
 - todo desenho de memória dos capítulos se lê sem erro, e todo título de seção é de segundo nível;
@@ -223,6 +242,7 @@ Sources/RustCore/      núcleo sem interface: acha o rustc, compila, roda e lê 
   Toolchain.swift        onde está o rustc e com que ambiente chamá-lo
   RustRunner.swift       testes de exercício e execução do Rascunho (rustc e Cargo) e dos exemplos
   PlaygroundProject.swift projeto multiarquivo, exportação Cargo e 19 experimentos bilíngues
+  PlaygroundProjects.swift 5 projetos práticos completos em Cargo (calculadora, banco, analisador, tarefas, processador paralelo)
   Diagnostic.swift       os erros e avisos do --error-format=json
   ErrorGlossary.swift    explicações dos erros mais comuns, em português e em inglês
   Course.swift           capítulos e exercícios lidos de Resources/<idioma>/
