@@ -22,8 +22,8 @@ e resolvendo exercícios corrigidos por testes, com o rustc da sua máquina.
 
 ## O que tem dentro
 
-- **16 capítulos**, de *Olá, compilador* até *Smart pointers e threads*, passando por ownership, empréstimos, slices, structs, enums, coleções, erros, módulos, genéricos e traits, lifetimes, closures e iteradores. São 149 exemplos que rodam ali mesmo, incluindo os que não compilam de propósito, e 11 desenhos da pilha e do heap.
-- **67 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 213 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
+- **16 capítulos**, de *Olá, compilador* até *Smart pointers e threads*, passando por ownership, empréstimos, slices, structs, enums, coleções, erros, módulos, genéricos e traits, lifetimes, closures e iteradores. São 151 blocos de Rust, 145 deles executáveis no app, incluindo os que não compilam de propósito, e 11 desenhos da pilha e do heap.
+- **67 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 220 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
 - **Rascunho:** um `main.rs` só seu, para testar ideias e ler os erros do compilador com calma.
 - **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 22) trazem uma explicação curta no idioma escolhido, além da mensagem original e do `rustc --explain` completo.
 
@@ -115,7 +115,7 @@ As dicas abrem uma de cada vez. A solução fica a um clique, com confirmação,
 | 16 | Lista encadeada | Implemente | `Box` num tipo recursivo |
 | 16 | Quantos donos | Preveja | `Rc` conta os donos |
 | 16 | Levar para a thread | Faça compilar | E0373: `move` na closure da thread |
-| 16 | Dividir o trabalho | Implemente | `spawn`, `join` e `Arc<Mutex<T>>` |
+| 16 | Dividir o trabalho | Implemente | `spawn`, `JoinHandle`, `join` e `Arc<Mutex<T>>` |
 
 Num exercício **Preveja**, o programa é só leitura. Depois de responder, o app mostra se acertou, explica por quê e compila o programa de verdade, com a saída ou o erro do rustc ao lado da explicação. Num **Refatore**, as palavras proibidas (fora de comentários e textos entre aspas) recusam a resposta antes de compilar, com a linha de cada uma.
 
@@ -157,10 +157,10 @@ O progresso (código de cada exercício, dicas abertas, capítulos lidos e o Ras
 swift test
 ```
 
-Os 36 testes (alguns repetidos para cada exercício ou idioma), com o rustc instalado, conferem nos dois idiomas que:
+Os 37 testes (alguns repetidos para cada exercício ou idioma), com o rustc instalado, conferem nos dois idiomas que:
 
 - a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila, e o código de erro que o exercício cita é o que o rustc dá; nos **Refatore** ele usa a palavra proibida);
-- 81 respostas erradas plausíveis por idioma falham em pelo menos um teste ou são recusadas;
+- 82 respostas erradas plausíveis por idioma falham em pelo menos um teste ou são recusadas;
 - a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo erro, a mesma saída ou o mesmo pânico;
 - cada exemplo dos capítulos faz o que o texto diz: compila e roda sem avisos, não compila (com o código de erro que o texto cita), entra em pânico ou avisa, conforme a marca do bloco;
 - todo desenho de memória dos capítulos se lê sem erro, e todo título de seção é de segundo nível;

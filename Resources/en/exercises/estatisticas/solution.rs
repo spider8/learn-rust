@@ -13,9 +13,10 @@ fn passing_average(grades: &[f64]) -> Option<f64> {
 }
 
 fn names_starting_with(names: &[&str], letter: char) -> Vec<String> {
+    let initial = letter.to_lowercase().to_string();
     names
         .iter()
-        .filter(|name| name.to_lowercase().starts_with(letter.to_ascii_lowercase()))
+        .filter(|name| name.to_lowercase().starts_with(&initial))
         .map(|name| name.to_uppercase())
         .collect()
 }

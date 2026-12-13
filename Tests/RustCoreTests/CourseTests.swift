@@ -36,6 +36,24 @@ extension Exercise {
 }
 
 @Suite struct CourseLoading {
+    @Test(arguments: AppLanguage.allCases)
+    func finishingOutOfOrder(_ language: AppLanguage) throws {
+        let course = try #require(courses[language])
+        let first = try #require(course.exercises.first)
+        let last = try #require(course.exercises.last)
+        let count = course.exercises.count
+        #expect(course.successMessage(after: last, solvedCount: 1) ==
+                language.t("\(count - 1) exercises left.", "Faltam \(count - 1) exercícios."))
+        #expect(course.successMessage(after: last, solvedCount: count - 1) ==
+                language.t("1 exercise left.", "Falta 1 exercício."))
+        let next = try #require(course.next(after: first))
+        #expect(course.successMessage(after: first, solvedCount: 1).contains(next.title))
+        for exercise in [first, last] {
+            #expect(course.successMessage(after: exercise, solvedCount: count) ==
+                    language.t("You have finished every exercise.", "Você terminou todos os exercícios."))
+        }
+    }
+
     @Test func everyExerciseHasTests() throws {
         #expect(!course.exercises.isEmpty)
         for exercise in graded {

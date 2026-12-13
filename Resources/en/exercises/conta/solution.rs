@@ -9,11 +9,13 @@ impl Account {
     }
 
     fn deposit(&mut self, cents: i64) {
-        self.balance += cents;
+        if cents > 0 {
+            self.balance += cents;
+        }
     }
 
     fn withdraw(&mut self, cents: i64) -> bool {
-        if cents > self.balance {
+        if cents <= 0 || cents > self.balance {
             return false;
         }
         self.balance -= cents;

@@ -13,9 +13,10 @@ fn media_dos_aprovados(notas: &[f64]) -> Option<f64> {
 }
 
 fn nomes_com_inicial(nomes: &[&str], letra: char) -> Vec<String> {
+    let inicial = letra.to_lowercase().to_string();
     nomes
         .iter()
-        .filter(|nome| nome.to_lowercase().starts_with(letra.to_ascii_lowercase()))
+        .filter(|nome| nome.to_lowercase().starts_with(&inicial))
         .map(|nome| nome.to_uppercase())
         .collect()
 }

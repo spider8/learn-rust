@@ -1,18 +1,21 @@
 use std::sync::{Arc, Mutex};
-use std::thread;
+use std::thread::{self, JoinHandle};
 
-fn soma_em_partes(numeros: Vec<i64>, partes: usize) -> i64 {
+fn iniciar_somas(numeros: Vec<i64>, partes: usize) -> Vec<JoinHandle<i64>> {
     let tamanho = numeros.len().div_ceil(partes.max(1)).max(1);
     let mut threads = Vec::new();
     for pedaco in numeros.chunks(tamanho) {
         let pedaco = pedaco.to_vec();
         threads.push(thread::spawn(move || pedaco.iter().sum::<i64>()));
     }
-    threads.into_iter().map(|t| t.join().unwrap()).sum()
+    threads
 }
 
-fn contar_juntos(threads: usize, vezes: usize) -> usize {
-    let contador = Arc::new(Mutex::new(0));
+fn iniciar_contagem(
+    contador: Arc<Mutex<usize>>,
+    threads: usize,
+    vezes: usize,
+) -> Vec<JoinHandle<()>> {
     let mut handles = Vec::new();
     for _ in 0..threads {
         let contador = Arc::clone(&contador);
@@ -22,6 +25,16 @@ fn contar_juntos(threads: usize, vezes: usize) -> usize {
             }
         }));
     }
+    handles
+}
+
+fn soma_em_partes(numeros: Vec<i64>, partes: usize) -> i64 {
+    iniciar_somas(numeros, partes).into_iter().map(|h| h.join().unwrap()).sum()
+}
+
+fn contar_juntos(threads: usize, vezes: usize) -> usize {
+    let contador = Arc::new(Mutex::new(0));
+    let handles = iniciar_contagem(Arc::clone(&contador), threads, vezes);
     for h in handles {
         h.join().unwrap();
     }

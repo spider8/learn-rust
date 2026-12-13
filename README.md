@@ -22,8 +22,8 @@ and solving exercises graded by tests, with the rustc on your machine.
 
 ## What's inside
 
-- **16 chapters**, from *Hello, compiler* to *Smart pointers and threads*, by way of ownership, borrowing, slices, structs, enums, collections, errors, modules, generics and traits, lifetimes, closures and iterators. There are 149 examples that run right there, including the ones that fail to compile on purpose, and 11 drawings of the stack and the heap.
-- **67 exercises** of four kinds: **Make it compile**, where the file starts out broken and the compiler tells you what to do; **Implement**, where you write the functions until the 213 tests pass; **Predict**, where you read a program and bet on what rustc will do before you see it; and **Refactor**, where the code already works and has to keep working without a given word, such as `clone` or `len`.
+- **16 chapters**, from *Hello, compiler* to *Smart pointers and threads*, by way of ownership, borrowing, slices, structs, enums, collections, errors, modules, generics and traits, lifetimes, closures and iterators. There are 151 Rust blocks, 145 of which run in the app, including those that fail to compile on purpose, and 11 drawings of the stack and the heap.
+- **67 exercises** of four kinds: **Make it compile**, where the file starts out broken and the compiler tells you what to do; **Implement**, where you write the functions until the 220 tests pass; **Predict**, where you read a program and bet on what rustc will do before you see it; and **Refactor**, where the code already works and has to keep working without a given word, such as `clone` or `len`.
 - **Playground:** a `main.rs` of your own, for trying ideas and reading compiler errors at your own pace.
 - **Errors explained:** the most common codes (E0382, E0384, E0308, E0502 and 22 others) come with a short explanation, next to the original message and the full `rustc --explain`.
 
@@ -115,7 +115,7 @@ Hints open one at a time. The solution is one click away, with a confirmation, a
 | 16 | Linked list | Implement | `Box` in a recursive type |
 | 16 | How many owners | Predict | `Rc` counts the owners |
 | 16 | Taking it to the thread | Make it compile | E0373: `move` in the thread's closure |
-| 16 | Splitting the work | Implement | `spawn`, `join` and `Arc<Mutex<T>>` |
+| 16 | Splitting the work | Implement | `spawn`, `JoinHandle`, `join` and `Arc<Mutex<T>>` |
 
 In a **Predict** exercise, the program is read-only. Once you answer, the app shows whether you got it right, explains why and compiles the program for real, with rustc's output or error next to the explanation. In a **Refactor**, the forbidden words (outside comments and quoted strings) reject the answer before it compiles, with the line of each one.
 
@@ -157,10 +157,10 @@ Progress (each exercise's code, opened hints, chapters read and the Playground) 
 swift test
 ```
 
-With rustc installed, the 36 tests (some repeated for each exercise or language) check, in both languages, that:
+With rustc installed, the 37 tests (some repeated for each exercise or language) check, in both languages, that:
 
 - each exercise's solution passes every test, and the starter code doesn't (in **Implement** exercises it compiles and fails; in **Make it compile** it doesn't compile, and the error code the exercise mentions is the one rustc gives; in **Refactor** it uses the forbidden word);
-- 81 plausible wrong answers per language fail at least one test or are rejected;
+- 82 plausible wrong answers per language fail at least one test or are rejected;
 - the right answer to each **Predict** is what rustc does with the program: the same error, the same output or the same panic;
 - each chapter example does what the text says: it compiles and runs without warnings, doesn't compile (with the error code the text mentions), panics or warns, according to the block's tag;
 - every memory drawing in the chapters parses without errors, and every section heading is second-level;

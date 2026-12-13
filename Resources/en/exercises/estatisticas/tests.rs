@@ -31,3 +31,11 @@ fn names() {
 fn names_uppercase() {
     assert_eq!(names_starting_with(&["Bea", "ben", "Carl"], 'B'), vec!["BEA", "BEN"]);
 }
+
+/// Accented initials ignore case and keep the accent
+#[test]
+fn accented_initial() {
+    for letter in ['Á', 'á'] {
+        assert_eq!(names_starting_with(&["Álvaro", "", "Ana", "ágata"], letter), vec!["ÁLVARO", "ÁGATA"]);
+    }
+}

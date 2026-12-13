@@ -10,7 +10,7 @@
     }
   ],
   "hints": [
-    "Comece pelos tipos: `texto: String` vira `texto: &String` nas três funções.",
+    "Alguma função precisa modificar o texto recebido? Escolha entre uma referência compartilhada e uma exclusiva antes de trocar os parâmetros.",
     "Dentro de `resumo`, `texto` já é uma referência: passe-o adiante como está, `contar_palavras(texto)`, sem `&` de novo.",
     "No `main`, `resumo(&frase)` empresta a frase, e ela continua valendo na linha seguinte.",
     "O `palavra.to_string()` em `maior_palavra` continua: ali nasce um `String` novo, que a função devolve com a posse."

@@ -18,3 +18,10 @@ fn maiusculas() {
 fn nenhuma() {
     assert_eq!(contar_vogais("xyz"), 0);
 }
+
+/// Vogais acentuadas contam também em maiúsculas
+#[test]
+fn acentuadas() {
+    assert_eq!(contar_vogais("ÁÉÍÓÚ"), 5);
+    assert_eq!(contar_vogais("AÇÃO"), 3);
+}

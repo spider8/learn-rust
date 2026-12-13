@@ -148,7 +148,32 @@ fn main() {
 }
 ```
 
-O `derive` funciona para outras capacidades também. As que mais aparecem: `Clone` (permite `.clone()`), `PartialEq` (permite comparar com `==`, e por isso `assert_eq!`) e `Copy` (para structs pequenas em que todos os campos são `Copy`). O capítulo de traits explica o que está por trás.
+O `derive` funciona para outras capacidades também. As que mais aparecem: `Clone` (permite `.clone()`), `PartialEq` (permite comparar com `==`, e por isso `assert_eq!`) e `Copy` (requer que todos os campos sejam `Copy`). O capítulo de traits explica o que está por trás.
+
+Mesmo com um único campo `u8`, esta struct é movida em `let b = a`. O `.0` lê o primeiro campo.
+
+```rust,compile_fail,E0382
+struct Idade(u8);
+
+fn main() {
+    let a = Idade(25);
+    let b = a;
+    println!("{} {}", a.0, b.0);
+}
+```
+
+Todos os campos implementam `Copy`, então podemos pedir ao compilador que implemente `Clone` e `Copy` para a struct. Agora os dois nomes continuam válidos.
+
+```rust
+#[derive(Clone, Copy)]
+struct Idade(u8);
+
+fn main() {
+    let a = Idade(25);
+    let b = a;
+    println!("{} {}", a.0, b.0);
+}
+```
 
 ## Métodos
 

@@ -3,7 +3,7 @@
 fn count_vowels(text: &str) -> usize {
     let mut total = 0;
     let count = |c: char| {
-        if "aeiouáéíóúàèìòùäëïöü".contains(c.to_ascii_lowercase()) {
+        if c.to_lowercase().any(|v| "aeiouáéíóúàèìòùâêîôûãõäëïöü".contains(v)) {
             total += 1;
         }
     };

@@ -55,3 +55,25 @@ fn extrato() {
     outra.depositar(1_005);
     assert_eq!(outra.extrato(), "Caio: R$ 10.05");
 }
+
+/// Depósitos de zero ou menos não alteram o saldo
+#[test]
+fn depositar_invalido() {
+    let mut conta = Conta::new("Ana");
+    conta.depositar(500);
+    for centavos in [0, -100, i64::MIN] {
+        conta.depositar(centavos);
+        assert_eq!(conta.saldo, 500);
+    }
+}
+
+/// Saques de zero ou menos são recusados sem alterar o saldo
+#[test]
+fn sacar_invalido() {
+    let mut conta = Conta::new("Ana");
+    conta.depositar(500);
+    for centavos in [0, -100, i64::MIN] {
+        assert!(!conta.sacar(centavos));
+        assert_eq!(conta.saldo, 500);
+    }
+}

@@ -2,10 +2,10 @@
   "title": "Dividir o trabalho",
   "concept": "spawn, join e Arc<Mutex<T>>",
   "kind": "write",
-  "summary": "Duas funções com threads:\n\n- `soma_em_partes(numeros, partes)`: divide a lista em até `partes` pedaços, soma cada um numa thread própria e junta os resultados;\n- `contar_juntos(threads, vezes)`: cria `threads` threads, e cada uma soma um num contador compartilhado `vezes` vezes. O resultado é o total.",
+  "summary": "Implemente as duas funções que iniciam o trabalho. Cada `thread::spawn` devolve um `JoinHandle`. Guarde os handles e devolva o vetor. As funções prontas usam `join` para esperar os resultados.\n\n- `iniciar_somas(numeros, partes)` divide a lista em blocos consecutivos de tamanho `len.div_ceil(partes)`. O último pode ser menor. Crie uma thread por bloco para calcular sua soma e devolva os handles na ordem dos blocos. Trate zero partes como uma. Para uma lista vazia, devolva um vetor vazio.\n- `iniciar_contagem(contador, threads, vezes)` cria a quantidade pedida de threads. Cada thread faz `vezes` incrementos de 1 no contador compartilhado. Preserve o valor inicial. Com zero threads, devolva um vetor vazio.",
   "hints": [
-    "`numeros.chunks(tamanho)` dá os pedaços. O tamanho que divide em até `partes` pedaços é `numeros.len().div_ceil(partes)`, que não pode ser zero: use `.max(1)`.",
-    "Cada thread precisa da posse do seu pedaço: `let pedaco = pedaco.to_vec();` e `thread::spawn(move || pedaco.iter().sum::<i64>())`. Guarde os `JoinHandle` num `Vec` e some os `join().unwrap()`.",
-    "Para contar, `Arc::new(Mutex::new(0))`, um `Arc::clone` por thread e `*contador.lock().unwrap() += 1` dentro dela. Espere todas com `join` antes de ler o total."
+    "Qual valor cada thread precisa possuir? Para somar, cada uma recebe seu próprio bloco. Para contar, todas precisam chegar ao mesmo contador.",
+    "Use `partes.max(1)` como divisor. O tamanho passado a `chunks` também precisa ser pelo menos 1. Faça uma cópia de cada bloco com `to_vec()` antes de movê-lo para a thread.",
+    "Guarde o retorno de cada `thread::spawn(move || …)` em um vetor. Para contar, faça um `Arc::clone` por thread e use `lock()` dentro do laço de incrementos."
   ]
 }

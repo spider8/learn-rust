@@ -7,6 +7,6 @@
     "`valores.is_empty()` testa a lista vazia. Trate esse caso primeiro, com `return None`.",
     "Para dividir por `valores.len()`, converta: `valores.len() as f64`.",
     "Para ordenar sem mexer na original, faça uma cópia com `valores.to_vec()` e chame `.sort()` nela.",
-    "Na lista ordenada, `meio = len / 2`. Com quantidade ímpar, a mediana é `ordenados[meio]`; com par, a média de `ordenados[meio - 1]` e `ordenados[meio]`."
+    "Com quantidade ímpar, pegue o valor em `len / 2`. Com quantidade par, use esse valor e o anterior. Converta cada um para `f64` antes de somar para evitar estouro de `i32`."
   ]
 }

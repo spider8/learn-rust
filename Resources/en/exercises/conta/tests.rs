@@ -55,3 +55,25 @@ fn statement() {
     other.deposit(1_005);
     assert_eq!(other.statement(), "Carl: $10.05");
 }
+
+/// Deposits of zero or less leave the balance alone
+#[test]
+fn deposit_invalid() {
+    let mut account = Account::new("Ana");
+    account.deposit(500);
+    for cents in [0, -100, i64::MIN] {
+        account.deposit(cents);
+        assert_eq!(account.balance, 500);
+    }
+}
+
+/// Withdrawals of zero or less fail and leave the balance alone
+#[test]
+fn withdraw_invalid() {
+    let mut account = Account::new("Ana");
+    account.deposit(500);
+    for cents in [0, -100, i64::MIN] {
+        assert!(!account.withdraw(cents));
+        assert_eq!(account.balance, 500);
+    }
+}

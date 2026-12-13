@@ -7,7 +7,7 @@
     "`values.is_empty()` tests for the empty list. Handle that case first, with `return None`.",
     "To divide by `values.len()`, convert it: `values.len() as f64`.",
     "To sort without touching the original, make a copy with `values.to_vec()` and call `.sort()` on it.",
-    "In the sorted list, `mid = len / 2`. With an odd count, the median is `sorted[mid]`; with an even count, the mean of `sorted[mid - 1]` and `sorted[mid]`."
+    "For an odd count, take the value at `len / 2`. For an even count, use that value and the previous one. Convert each to `f64` before adding to avoid `i32` overflow."
   ],
   "file": "mean_median"
 }

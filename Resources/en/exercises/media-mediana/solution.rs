@@ -19,7 +19,7 @@ fn median(values: &[i32]) -> Option<f64> {
     if sorted.len() % 2 == 1 {
         Some(sorted[mid] as f64)
     } else {
-        Some((sorted[mid - 1] + sorted[mid]) as f64 / 2.0)
+        Some((sorted[mid - 1] as f64 + sorted[mid] as f64) / 2.0)
     }
 }
 

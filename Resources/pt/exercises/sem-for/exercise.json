@@ -18,8 +18,8 @@
     }
   ],
   "hints": [
-    "`valores.iter().map(|v| v * v).sum()` é a primeira inteira.",
-    "Para a segunda, `split_whitespace().filter(…).collect()`; o tipo de retorno já diz ao `collect` que é um `Vec<&str>`.",
-    "A terceira é exatamente o que `all` faz: `valores.iter().all(|v| *v > 0)`."
+    "Em qual função você transforma cada item? Em qual seleciona alguns itens? Qual delas pode parar assim que encontra um contraexemplo?",
+    "Use `map` para transformar, `filter` para selecionar e `all` para verificar uma condição em todos os itens.",
+    "Na primeira função, termine com `sum()`. Na segunda, conte os caracteres de cada palavra com `chars().count()` e reúna as escolhidas com `collect()`. Na terceira, pense no resultado para uma lista vazia."
   ]
 }

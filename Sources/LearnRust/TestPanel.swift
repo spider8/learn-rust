@@ -131,8 +131,7 @@ private struct RunSummary: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).fontWeight(.semibold).foregroundStyle(Theme.text)
-                    Text(session.nextExercise.map { lang.t("Next: \($0.title).", "Próximo: \($0.title).") }
-                         ?? lang.t("You have finished every exercise.", "Você terminou todos os exercícios."))
+                    Text(session.app.course.successMessage(after: session.exercise, solvedCount: session.app.solvedCount))
                         .font(.callout)
                         .foregroundStyle(Theme.secondary)
                 }

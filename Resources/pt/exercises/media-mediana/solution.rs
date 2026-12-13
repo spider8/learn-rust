@@ -19,7 +19,7 @@ fn mediana(valores: &[i32]) -> Option<f64> {
     if ordenados.len() % 2 == 1 {
         Some(ordenados[meio] as f64)
     } else {
-        Some((ordenados[meio - 1] + ordenados[meio]) as f64 / 2.0)
+        Some((ordenados[meio - 1] as f64 + ordenados[meio] as f64) / 2.0)
     }
 }
 

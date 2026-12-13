@@ -1,7 +1,7 @@
 fn contar_vogais(texto: &str) -> usize {
     let mut total = 0;
     let mut contar = |c: char| {
-        if "aeiouáéíóúâêôãõ".contains(c.to_ascii_lowercase()) {
+        if c.to_lowercase().any(|v| "aeiouáéíóúàèìòùâêîôûãõäëïöü".contains(v)) {
             total += 1;
         }
     };

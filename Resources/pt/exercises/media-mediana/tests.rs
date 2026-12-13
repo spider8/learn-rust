@@ -38,3 +38,11 @@ fn nao_ordena_a_original() {
     mediana(&notas);
     assert_eq!(notas, vec![3, 1, 2]);
 }
+
+/// A mediana funciona nos extremos de i32
+#[test]
+fn mediana_extremos() {
+    assert_eq!(mediana(&[i32::MAX, i32::MAX]), Some(i32::MAX as f64));
+    assert_eq!(mediana(&[i32::MIN, i32::MIN]), Some(i32::MIN as f64));
+    assert_eq!(mediana(&[i32::MIN, i32::MAX]), Some(-0.5));
+}

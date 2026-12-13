@@ -2,11 +2,11 @@
   "title": "Splitting the work",
   "concept": "spawn, join and Arc<Mutex<T>>",
   "kind": "write",
-  "summary": "Two functions with threads:\n\n- `sum_in_parts(numbers, parts)`: splits the list into at most `parts` chunks, sums each one on its own thread and adds up the results;\n- `count_together(threads, times)`: creates `threads` threads, and each one adds one to a shared counter `times` times. The result is the total.",
+  "summary": "Implement the two functions that start the work. Each call to `thread::spawn` returns a `JoinHandle`. Save the handles and return the vector. The provided functions use `join` to wait for the results.\n\n- `start_sums(numbers, parts)` splits the list into consecutive chunks of size `len.div_ceil(parts)`. The last chunk may be shorter. Start one thread per chunk to compute its sum and return the handles in chunk order. Treat zero parts as one. Return an empty vector for an empty list.\n- `start_counting(counter, threads, times)` starts the requested number of threads. Each thread adds 1 to the shared counter on each of `times` iterations. Keep the initial count. Return an empty vector for zero threads.",
   "hints": [
-    "`numbers.chunks(size)` gives you the chunks. The size that splits the list into at most `parts` chunks is `numbers.len().div_ceil(parts)`, which can't be zero: use `.max(1)`.",
-    "Each thread needs ownership of its chunk: `let chunk = chunk.to_vec();` and `thread::spawn(move || chunk.iter().sum::<i64>())`. Keep the `JoinHandle`s in a `Vec` and add up the `join().unwrap()` results.",
-    "To count, `Arc::new(Mutex::new(0))`, one `Arc::clone` per thread and `*counter.lock().unwrap() += 1` inside it. Wait for all of them with `join` before reading the total."
+    "What does each thread need to own? Each sum uses its own chunk. All counting threads need access to the same counter.",
+    "Use `parts.max(1)` as the divisor. The size passed to `chunks` must also be at least 1. Copy each chunk with `to_vec()` before moving it into a thread.",
+    "Store each handle from `thread::spawn(move || …)` in a vector. For counting, use `Arc::clone` once per thread and call `lock()` inside the increment loop."
   ],
   "file": "split_the_work"
 }

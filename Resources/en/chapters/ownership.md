@@ -97,7 +97,7 @@ heap
 
 Now there are two chunks on the heap, each with its own owner. A `clone` costs as much as the text does: a string of a million characters means a million characters copied. That is why it is always explicit in Rust. When you see `.clone()` in code, it is a copy someone decided to make, and it is worth asking whether it was needed. The next chapter shows how to use a value without copying it or taking it for yourself.
 
-## Copy: small values
+## Copy: when assignment makes a copy
 
 With numbers, none of this happens:
 
@@ -107,9 +107,9 @@ let b = a;
 println!("{a} and {b}");
 ```
 
-An `i32` lives entirely on the stack, and copying it is as cheap as copying the pointer of a `String`. There is no heap memory to give back, so there is no risk of giving it back twice. Types like this are marked `Copy`, and assigning one of them copies the value instead of moving it.
+The type of `a` is `i32`. It implements the `Copy` trait, so Rust copies the value on assignment and both names stay valid. What matters is whether the type implements `Copy`. Size and storage location alone can be misleading.
 
-The integers, `f32` and `f64`, `bool`, `char`, and tuples and arrays made only of `Copy` types, like `(i32, bool)` or `[u8; 4]`, are all `Copy`. `String` is not, and neither is anything that owns heap memory. When in doubt, the compiler tells you: the E0382 message comes with a note, *move occurs because `s1` has type `String`, which does not implement the `Copy` trait*.
+The integers, `f32` and `f64`, `bool`, `char`, and tuples and arrays made only of `Copy` types, like `(i32, bool)` or `[u8; 4]`, are all `Copy`. A `String` owns its buffer and does not implement `Copy`. When in doubt, the compiler tells you: the E0382 message comes with a note, *move occurs because `s1` has type `String`, which does not implement the `Copy` trait*.
 
 ## Functions take ownership too
 
@@ -166,5 +166,5 @@ It works, but it gets tiresome when the function only wants to **read** the text
 - Each value has an owner; when the owner goes out of scope, the value is dropped.
 - Assigning or passing to a function **moves** the value: the old name is no longer valid.
 - `.clone()` makes a full copy, and its cost grows with the size of the value.
-- Small types that live only on the stack are `Copy`: they are copied instead of moved.
+- Assigning a value whose type implements `Copy` makes an implicit copy. The original name stays valid.
 - The error that comes with all of this is E0382, use after move.

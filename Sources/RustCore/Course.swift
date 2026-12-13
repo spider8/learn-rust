@@ -194,6 +194,20 @@ public struct Course: Sendable {
         return all[i - 1]
     }
 
+    /// O aluno pode resolver os exercícios em qualquer ordem.
+    public func successMessage(after exercise: Exercise, solvedCount: Int) -> String {
+        let remaining = exercises.count - solvedCount
+        if remaining == 0 {
+            return language.t("You have finished every exercise.", "Você terminou todos os exercícios.")
+        }
+        if let next = next(after: exercise) {
+            return language.t("Next: \(next.title).", "Próximo: \(next.title).")
+        }
+        return remaining == 1
+            ? language.t("1 exercise left.", "Falta 1 exercício.")
+            : language.t("\(remaining) exercises left.", "Faltam \(remaining) exercícios.")
+    }
+
     /// Lê `<idioma>/chapters/index.json`, um `<id>.md` por capítulo, e a pasta
     /// `<idioma>/exercises/<id>` de cada exercício que o índice cita. Os ids são os mesmos nos
     /// dois idiomas: o progresso e as rotas usam eles.

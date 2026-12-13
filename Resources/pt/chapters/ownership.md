@@ -97,7 +97,7 @@ heap
 
 Agora há dois pedaços no heap, cada um com o seu dono. O `clone` custa o que o texto custa: um texto de um milhão de caracteres é um milhão de caracteres copiados. Por isso ele é sempre explícito em Rust. Quando você vir `.clone()` num código, é uma cópia que alguém decidiu fazer, e vale perguntar se precisava. No próximo capítulo aparece o jeito de usar um valor sem copiá-lo nem tomá-lo para si.
 
-## Copy: os valores pequenos
+## Copy: quando a atribuição copia
 
 Com números, nada disso acontece:
 
@@ -107,9 +107,9 @@ let b = a;
 println!("{a} e {b}");
 ```
 
-Um `i32` mora inteiro na pilha, e copiá-lo é tão barato quanto copiar o ponteiro de um `String`. Não há memória no heap para devolver, então não há risco de devolver duas vezes. Tipos assim são marcados como `Copy`, e atribuir um deles copia o valor em vez de mover.
+O tipo de `a` é `i32`. Ele implementa a trait `Copy`, que permite ao Rust copiar o valor na atribuição e manter os dois nomes válidos. O que decide isso é a implementação de `Copy`. Só olhar o tamanho do valor ou onde ele está guardado pode enganar.
 
-São `Copy` os inteiros, os `f32` e `f64`, o `bool`, o `char`, e tuplas e arrays feitos só de tipos `Copy`, como `(i32, bool)` ou `[u8; 4]`. O `String` não é, nem nada que seja dono de memória no heap. Na dúvida, o compilador diz: a mensagem do E0382 traz uma nota *move occurs because `s1` has type `String`, which does not implement the `Copy` trait*.
+São `Copy` os inteiros, os `f32` e `f64`, o `bool`, o `char`, e tuplas e arrays feitos só de tipos `Copy`, como `(i32, bool)` ou `[u8; 4]`. Um `String` é dono do seu buffer e não implementa `Copy`. Na dúvida, o compilador diz: a mensagem do E0382 traz uma nota *move occurs because `s1` has type `String`, which does not implement the `Copy` trait*.
 
 ## Funções também recebem a posse
 
@@ -166,5 +166,5 @@ Funciona, mas fica cansativo quando a função só quer **ler** o texto e devolv
 - Cada valor tem um dono; quando o dono sai do escopo, o valor é descartado.
 - Atribuir ou passar para uma função **move** o valor: o nome antigo deixa de valer.
 - `.clone()` faz uma cópia completa, e custa o tamanho do valor.
-- Tipos pequenos que moram só na pilha são `Copy`: são copiados em vez de movidos.
+- Atribuir um valor de um tipo que implementa `Copy` faz uma cópia implícita. O nome original continua válido.
 - O erro que acompanha tudo isso é o E0382, uso depois de mover.

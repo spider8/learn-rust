@@ -31,3 +31,11 @@ fn nomes() {
 fn nomes_maiuscula() {
     assert_eq!(nomes_com_inicial(&["Bia", "bruno", "Carla"], 'B'), vec!["BIA", "BRUNO"]);
 }
+
+/// A inicial acentuada ignora maiúsculas e preserva o acento
+#[test]
+fn inicial_acentuada() {
+    for letra in ['Á', 'á'] {
+        assert_eq!(nomes_com_inicial(&["Álvaro", "", "Ana", "ágata"], letra), vec!["ÁLVARO", "ÁGATA"]);
+    }
+}

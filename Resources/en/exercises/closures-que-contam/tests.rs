@@ -18,3 +18,10 @@ fn uppercase() {
 fn none() {
     assert_eq!(count_vowels("xyz"), 0);
 }
+
+/// Accented uppercase vowels count too
+#[test]
+fn accented_uppercase() {
+    assert_eq!(count_vowels("ÁÉÍÓÚ"), 5);
+    assert_eq!(count_vowels("CAFÉ"), 2);
+}

@@ -9,11 +9,13 @@ impl Conta {
     }
 
     fn depositar(&mut self, centavos: i64) {
-        self.saldo += centavos;
+        if centavos > 0 {
+            self.saldo += centavos;
+        }
     }
 
     fn sacar(&mut self, centavos: i64) -> bool {
-        if centavos > self.saldo {
+        if centavos <= 0 || centavos > self.saldo {
             return false;
         }
         self.saldo -= centavos;

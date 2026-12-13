@@ -148,7 +148,32 @@ fn main() {
 }
 ```
 
-`derive` works for other capabilities too. The ones you will see most: `Clone` (allows `.clone()`), `PartialEq` (allows comparing with `==`, and therefore `assert_eq!`) and `Copy` (for small structs whose fields are all `Copy`). The traits chapter explains what is behind them.
+`derive` works for other capabilities too. The ones you will see most: `Clone` (allows `.clone()`), `PartialEq` (allows comparing with `==`, and therefore `assert_eq!`) and `Copy` (requires all fields to be `Copy`). The traits chapter explains what is behind them.
+
+Even with a single `u8` field, this struct moves at `let b = a`. The `.0` reads the first field.
+
+```rust,compile_fail,E0382
+struct Age(u8);
+
+fn main() {
+    let a = Age(25);
+    let b = a;
+    println!("{} {}", a.0, b.0);
+}
+```
+
+Every field implements `Copy`, so we can ask the compiler to derive `Clone` and `Copy` for the struct. Now both names stay valid.
+
+```rust
+#[derive(Clone, Copy)]
+struct Age(u8);
+
+fn main() {
+    let a = Age(25);
+    let b = a;
+    println!("{} {}", a.0, b.0);
+}
+```
 
 ## Methods
 

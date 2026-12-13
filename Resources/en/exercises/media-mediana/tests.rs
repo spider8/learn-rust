@@ -38,3 +38,11 @@ fn does_not_sort_the_original() {
     median(&grades);
     assert_eq!(grades, vec![3, 1, 2]);
 }
+
+/// The median works at both limits of i32
+#[test]
+fn median_limits() {
+    assert_eq!(median(&[i32::MAX, i32::MAX]), Some(i32::MAX as f64));
+    assert_eq!(median(&[i32::MIN, i32::MIN]), Some(i32::MIN as f64));
+    assert_eq!(median(&[i32::MIN, i32::MAX]), Some(-0.5));
+}
