@@ -164,7 +164,7 @@ fn main() {
 
 Todos os campos implementam `Copy`, então podemos pedir ao compilador que implemente `Clone` e `Copy` para a struct. Agora os dois nomes continuam válidos.
 
-```rust
+```rust,playground
 #[derive(Clone, Copy)]
 struct Idade(u8);
 

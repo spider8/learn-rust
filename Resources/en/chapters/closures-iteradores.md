@@ -66,7 +66,7 @@ To take a closure, a function says what kind of call it accepts, with one of the
 - `FnMut`: can be called many times and changes what it captured;
 - `FnOnce`: can be called once, because it consumes what it captured.
 
-```rust
+```rust,playground
 fn apply_twice(f: impl Fn(i32) -> i32, x: i32) -> i32 {
     f(f(x))
 }

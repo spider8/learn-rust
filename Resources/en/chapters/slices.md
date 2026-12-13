@@ -28,7 +28,7 @@ A **slice** solves this. It is a reference to a contiguous piece of something el
 
 A piece of a `String` is written with a range in square brackets, after a `&`:
 
-```rust
+```rust,playground
 let sentence = String::from("café menu");
 let menu = &sentence[6..10];
 let start = &sentence[..5];   // from the start up to, not including, byte 5

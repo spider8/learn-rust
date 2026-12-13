@@ -45,7 +45,7 @@ fn main() {
 
 E0596, *cannot borrow `*text` as mutable, as it is behind a `&` reference*. To change it, ask for a mutable reference, `&mut`, in three places: the variable must be `mut`, the call passes `&mut`, and the parameter is `&mut String`:
 
-```rust
+```rust,playground
 fn exclaim(text: &mut String) {
     text.push('!');
 }

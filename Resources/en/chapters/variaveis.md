@@ -49,7 +49,7 @@ println!("{attempts} attempts");
 
 A new `let` with a name that already exists creates a **new** variable that hides the previous one. This is called *shadowing*:
 
-```rust
+```rust,playground
 let x = 5;
 let x = x + 1;      // a new x, computed from the old one
 {

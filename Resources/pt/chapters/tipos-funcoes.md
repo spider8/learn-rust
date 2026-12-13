@@ -42,7 +42,7 @@ fn main() {
 
 A primeira chamada imprime 250; a segunda para com *attempt to add with overflow*. Em modo de lançamento (`--release`), a mesma conta não confere nada e dá a volta: 300 − 256 = 44. Nenhum dos dois é o que você quer num programa que pode receber números grandes, então os inteiros oferecem métodos que dizem o que fazer:
 
-```rust
+```rust,playground
 let a: u8 = 200;
 println!("{:?}", a.checked_add(100));    // None: não coube
 println!("{:?}", a.checked_add(50));     // Some(250)

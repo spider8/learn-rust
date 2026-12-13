@@ -75,7 +75,7 @@ Annotating a lifetime does not change how long anything lives. It describes how 
 
 If the returned reference can only come from one of the parameters, only that one gets the `'a`. The other stays free and can die earlier:
 
-```rust
+```rust,playground
 fn before<'a>(text: &'a str, separator: &str) -> &'a str {
     match text.find(separator) {
         Some(i) => &text[..i],

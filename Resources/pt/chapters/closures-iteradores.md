@@ -66,7 +66,7 @@ Para receber uma closure, a função diz que tipo de chamada ela aceita, com uma
 - `FnMut`: pode ser chamada várias vezes e altera o que capturou;
 - `FnOnce`: pode ser chamada uma vez, porque consome o que capturou.
 
-```rust
+```rust,playground
 fn aplicar_duas_vezes(f: impl Fn(i32) -> i32, x: i32) -> i32 {
     f(f(x))
 }

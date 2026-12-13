@@ -20,6 +20,7 @@ import Testing
         for (a, b) in zip(pt.chapters, en.chapters) {
             #expect(CodeExample.all(in: a.text).map(\.info) == CodeExample.all(in: b.text).map(\.info), "\(a.id): blocos de código")
             #expect(headings(a.text).count == headings(b.text).count, "\(a.id): títulos")
+            #expect((a.sample == nil) == (b.sample == nil), "\(a.id): exemplo no Rascunho")
         }
     }
 

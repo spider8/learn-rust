@@ -42,7 +42,7 @@ fn main() {
 
 The first call prints 250; the second stops with *attempt to add with overflow*. In release mode (`--release`), the same arithmetic checks nothing and wraps around: 300 − 256 = 44. Neither is what you want in a program that may receive large numbers, so integers offer methods that say what to do:
 
-```rust
+```rust,playground
 let a: u8 = 200;
 println!("{:?}", a.checked_add(100));    // None: it did not fit
 println!("{:?}", a.checked_add(50));     // Some(250)

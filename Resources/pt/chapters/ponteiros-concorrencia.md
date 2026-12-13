@@ -1,6 +1,6 @@
 ## Ponteiros que são donos
 
-Uma referência empresta: ela aponta para um valor que pertence a outro. Um **smart pointer** é um ponteiro que é dono do que aponta e faz algo a mais, como liberar o valor no fim ou contar quantos donos ele tem. `String` e `Vec` já são assim: na pilha, um ponteiro com informações extras; no heap, os dados, liberados quando o dono sai de escopo. Este capítulo mostra os três de uso geral, `Box`, `Rc` e `RefCell`, e depois o que muda quando o programa roda em várias threads.
+Quem deve liberar o valor quando ele deixa de ser usado? Uma referência empresta um valor. Um `Box<T>` assume a posse e um `Rc<T>` permite dividi-la. Vamos acompanhar o que acontece quando o último dono vai embora.
 
 ## Box: um valor no heap
 
@@ -113,153 +113,63 @@ fn main() {
 
 Escrever `Rc::clone(&x)` em vez de `x.clone()` é costume: deixa claro que é só a contagem, não uma cópia cara.
 
-O `Rc` dá acesso só de leitura. Se vários donos pudessem alterar o valor, as regras de empréstimo (um escritor ou vários leitores) deixariam de valer.
+Durante o bloco, três variáveis chegam à mesma playlist. O desenho omite o buffer do nome para destacar a contagem de donos.
 
-## RefCell: a regra conferida ao rodar
+```memoria
+--- Dentro do bloco
+main
+  favoritas: -> p
+  da_ana: -> p
+  do_rui: -> p
+heap
+  p: Playlist · 3 Rc
+--- Depois do bloco
+main
+  favoritas: -> p
+  da_ana: -> p
+heap
+  p: Playlist · 2 Rc
+```
 
-Há casos em que o compilador não consegue provar que um empréstimo é seguro, mas você sabe que é. `RefCell<T>` move a regra de um escritor ou vários leitores para o momento em que o programa roda. `borrow()` empresta para ler e `borrow_mut()` para escrever, mesmo com o `RefCell` imutável; se a regra for quebrada, é um pânico em vez de um erro de compilação:
+## Weak e os ciclos
 
-```rust,should_panic
-use std::cell::RefCell;
+Pense numa pasta que guarda os filhos. Se cada filho guardar um `Rc` para a pasta, pai e filho mantêm um ao outro vivos mesmo depois de você fechar a janela. O Rust permite esse ciclo. O contador de cada um fica acima de zero e a memória fica retida.
+
+A pasta deve manter os filhos vivos. O caminho de volta pode usar `Weak<T>`. `Rc::downgrade` cria esse vínculo sem somar um dono forte. `upgrade()` tenta obter um `Rc` temporário e devolve `None` se o valor já foi descartado. Antes de executar, preveja as duas linhas.
+
+```rust,playground
+use std::rc::{Rc, Weak};
 
 fn main() {
-    let saldo = RefCell::new(100);
-    let leitura = saldo.borrow();
-    *saldo.borrow_mut() -= 30;
-    println!("{leitura}");
+    let data = Rc::new(42);
+    let link: Weak<i32> = Rc::downgrade(&data);
+    println!("{:?}", link.upgrade());
+    drop(data);
+    println!("{:?}", link.upgrade());
 }
 ```
 
-Junto com `Rc`, ele dá um valor com vários donos que todos podem alterar, um por vez:
+O primeiro `println!` imprime `Some(42)`. O `Rc` temporário morre no fim dessa instrução. Depois de `drop(data)` o valor já foi descartado. O vínculo fraco mantém apenas a alocação com os metadados necessários para detectar esse estado.
 
-```rust
-use std::cell::RefCell;
-use std::rc::Rc;
-
-fn main() {
-    let carrinho = Rc::new(RefCell::new(Vec::new()));
-    let da_ana = Rc::clone(&carrinho);
-    let do_rui = Rc::clone(&carrinho);
-
-    da_ana.borrow_mut().push("café");
-    do_rui.borrow_mut().push("pão");
-
-    println!("{:?}", carrinho.borrow());
-}
+```memoria
+--- Rc::downgrade
+main
+  data: -> a  Rc
+  link: -> a  Weak
+heap
+  a: 42 · 1 Rc
+--- drop(data)
+main
+  data: movido
+  link: -> a  Weak
+heap
+  a: 0 Rc · None
 ```
 
-Use `RefCell` com parcimônia: cada erro que ele aceita compilar vira um pânico possível. Quando dá para reorganizar o código e deixar o compilador conferir, é melhor.
-
-## Threads
-
-Uma **thread** roda um pedaço do programa ao mesmo tempo que o resto. `thread::spawn` recebe uma closure e a roda numa thread nova; o `join` espera ela terminar e devolve o que a closure devolveu:
-
-```rust
-use std::thread;
-
-fn main() {
-    let numeros = vec![1, 2, 3, 4];
-    let soma = thread::spawn(move || numeros.iter().sum::<i32>());
-    println!("calculando ao mesmo tempo");
-    println!("soma: {}", soma.join().unwrap());
-}
-```
-
-O `move` não é enfeite. A thread nova pode continuar rodando depois que a função que a criou terminou, então uma referência emprestada da pilha dela poderia ficar solta. Sem o `move`, a closure só pegaria `numeros` emprestado, e o compilador recusa:
-
-```rust,compile_fail,E0373
-use std::thread;
-
-fn main() {
-    let numeros = vec![1, 2, 3, 4];
-    let soma = thread::spawn(|| numeros.iter().sum::<i32>());
-    println!("soma: {}", soma.join().unwrap());
-}
-```
-
-A ordem em que threads diferentes imprimem não é garantida: duas execuções do mesmo programa podem intercalar as linhas de outro jeito.
-
-## Mensagens entre threads
-
-Um jeito de threads trabalharem juntas é mandar valores umas para as outras por um **canal**. `mpsc::channel()` devolve as duas pontas: quem envia (`tx`) e quem recebe (`rx`). Enviar um valor move a posse dele para o outro lado:
-
-```rust
-use std::sync::mpsc;
-use std::thread;
-
-fn main() {
-    let (tx, rx) = mpsc::channel();
-
-    for id in 1..=3 {
-        let tx = tx.clone();
-        thread::spawn(move || {
-            tx.send(id * 10).unwrap();
-        });
-    }
-    drop(tx);
-
-    let mut recebidos: Vec<i32> = rx.iter().collect();
-    recebidos.sort();
-    println!("{recebidos:?}");
-}
-```
-
-Cada thread ganha um clone do `tx`. O `rx.iter()` entrega cada mensagem e termina quando todos os `tx` foram descartados; por isso o `drop(tx)` do original. A ordem de chegada varia, e o `sort` deixa a saída sempre igual.
-
-## Estado compartilhado: Arc e Mutex
-
-O outro jeito é várias threads usarem o mesmo valor. Duas peças fazem isso com segurança:
-
-- `Mutex<T>` deixa uma thread de cada vez mexer no valor. `lock()` espera a vez e devolve um acesso exclusivo, que libera a trava quando sai de escopo.
-- `Arc<T>` é o `Rc` para threads: a contagem de donos é feita com operações atômicas, que não se embaralham quando duas threads contam ao mesmo tempo.
-
-```rust
-use std::sync::{Arc, Mutex};
-use std::thread;
-
-fn main() {
-    let contador = Arc::new(Mutex::new(0));
-    let mut threads = Vec::new();
-
-    for _ in 0..8 {
-        let contador = Arc::clone(&contador);
-        threads.push(thread::spawn(move || {
-            for _ in 0..1000 {
-                *contador.lock().unwrap() += 1;
-            }
-        }));
-    }
-    for t in threads {
-        t.join().unwrap();
-    }
-    println!("{}", *contador.lock().unwrap());
-}
-```
-
-O resultado é sempre 8000. Sem o `Mutex`, duas threads poderiam ler o mesmo valor, somar um e escrever o mesmo resultado, e contagens se perderiam. Em Rust esse programa sem trava nem compila.
-
-## Send e Sync
-
-O compilador sabe o que pode ir para outra thread por duas traits que ele implementa sozinho: `Send` (a posse pode passar para outra thread) e `Sync` (dá para compartilhar uma referência entre threads). Um `Rc` não é nenhuma das duas, porque a contagem dele não é atômica, e tentar mandá-lo para uma thread é um erro de compilação:
-
-```rust,compile_fail,E0277
-use std::rc::Rc;
-use std::thread;
-
-fn main() {
-    let dado = Rc::new(5);
-    let outra = Rc::clone(&dado);
-    thread::spawn(move || println!("{outra}")).join().unwrap();
-}
-```
-
-É o que se chama de *concorrência sem medo*: os erros clássicos de threads, como duas escritas ao mesmo tempo ou um dado liberado enquanto outra thread o usa, viram erros de compilação.
+Experimente guardar `let extra = link.upgrade();` antes de `drop(data)`. Imprima `extra` no fim. Por que a segunda consulta agora funciona?
 
 ## Resumo
 
-- `Box<T>` põe um valor no heap; é o que permite tipos recursivos.
-- `Drop` roda no fim da vida de um valor; `drop(x)` antecipa esse fim.
-- `Rc<T>` conta donos de um valor só de leitura; `RefCell<T>` confere os empréstimos ao rodar, com pânico se a regra quebrar.
-- `thread::spawn(move || …)` roda numa thread nova; `join` espera o resultado.
-- Canais (`mpsc`) mandam valores entre threads; `Arc<Mutex<T>>` compartilha um valor que todas podem alterar, uma de cada vez.
-- `Send` e `Sync` deixam o compilador recusar o que não é seguro entre threads.
+- `Box` dá um tamanho conhecido ao elo de uma estrutura recursiva.
+- `Rc::clone` compartilha o valor. O último dono forte determina quando ele é descartado.
+- `Weak` permite consultar uma relação que pode ter expirado. Escolha a direção de posse antes de montar uma árvore.

@@ -12,6 +12,30 @@ import Testing
         #expect(outcome.process?.status == 0)
     }
 
+    @Test(.enabled(if: toolchain != nil)) func runsTestHarnessInPlayground() async {
+        let passing = await runner!.run("""
+        // rustc --test
+        #[test]
+        fn soma() {
+            assert_eq!(2 + 2, 4);
+        }
+        """)
+        #expect(passing.compiled)
+        #expect(passing.process?.status == 0)
+        #expect(passing.process?.stdout.contains("test soma ... ok") == true)
+
+        let failing = await runner!.run("""
+        // rustc --test
+        #[test]
+        fn falha() {
+            assert_eq!(2 + 2, 5);
+        }
+        """)
+        #expect(failing.compiled)
+        #expect(failing.process?.status != 0)
+        #expect(failing.process?.stdout.contains("test falha ... FAILED") == true)
+    }
+
     @Test(.enabled(if: toolchain != nil)) func reportsCompileErrors() async throws {
         let outcome = await runner!.run("""
         fn main() {
@@ -162,6 +186,13 @@ import Testing
     @Test func textIsNotRun() {
         #expect(CodeExample(info: "text", body: "$ cargo run").mode == .display)
         #expect(CodeExample(info: "rust,ignore", body: "x").mode == .display)
+    }
+
+    @Test func keepsTestHarnessWithoutMain() {
+        let example = CodeExample(info: "rust,playground", body: "// rustc --test\n#[test]\nfn ok() { assert!(true); }")
+        #expect(CodeExample.usesTestHarness(example.source))
+        #expect(!example.source.contains("fn main()"))
+        #expect(example.mode == .run)
     }
 }
 

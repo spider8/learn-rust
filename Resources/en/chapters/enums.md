@@ -40,7 +40,7 @@ With structs, this would take three types and a way of saying that a payment is 
 
 To use an enum, you need to know which variant it is. `match` compares a value against a list of patterns and runs the arm of the first one that fits:
 
-```rust
+```rust,playground
 enum Payment {
     Cash,
     Transfer { email: String },

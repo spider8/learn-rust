@@ -10,6 +10,8 @@ public struct Chapter: Identifiable, Hashable, Sendable {
     public let summary: String
     /// Markdown: `##`, listas com `- `, `> ` para notas e blocos de código.
     public let text: String
+    /// Exemplo do capítulo disponível também na lista do Rascunho.
+    public let sample: String?
     public let exercises: [Exercise]
 }
 
@@ -218,12 +220,14 @@ public struct Course: Sendable {
         let exercises = base.appendingPathComponent("exercises")
         let testModule = language.t("tests", "testes")
         return Course(language: language, chapters: try index.enumerated().map { i, entry in
-            Chapter(
+            let text = try String(contentsOf: chapters.appendingPathComponent(entry.id + ".md"), encoding: .utf8)
+            return Chapter(
                 id: entry.id,
                 number: i + 1,
                 title: entry.title,
                 summary: entry.summary,
-                text: try String(contentsOf: chapters.appendingPathComponent(entry.id + ".md"), encoding: .utf8),
+                text: text,
+                sample: CodeExample.all(in: text).first { $0.info == "rust,playground" }?.source,
                 exercises: try entry.exercises.map { try loadExercise($0, chapter: entry.id, testModule: testModule, from: exercises) }
             )
         })

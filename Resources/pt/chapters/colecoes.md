@@ -78,7 +78,7 @@ Um `Vec` guarda itens de um tipo só. Para uma lista que mistura formas, use um 
 
 Um `String` é um `Vec<u8>` com uma promessa: os bytes formam UTF-8 válido. Por isso o tamanho é em bytes, e uma letra acentuada ocupa mais de um:
 
-```rust
+```rust,playground
 let palavra = String::from("ação");
 println!("{} bytes", palavra.len());
 println!("{} letras", palavra.chars().count());

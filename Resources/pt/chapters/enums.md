@@ -40,7 +40,7 @@ Com structs, isso pediria três tipos e um jeito de dizer que um pagamento é um
 
 Para usar um enum, é preciso saber qual variante ele é. O `match` compara um valor com uma lista de padrões e roda o braço do primeiro que servir:
 
-```rust
+```rust,playground
 enum Pagamento {
     Dinheiro,
     Pix { chave: String },

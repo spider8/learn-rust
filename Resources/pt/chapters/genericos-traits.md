@@ -95,7 +95,7 @@ O `impl<T: PartialOrd>` diz que esses métodos existem para todo `Par<T>` em que
 
 Uma **trait** descreve um comportamento que vários tipos podem ter: um conjunto de métodos, com as assinaturas, que cada tipo implementa do seu jeito. É o que outras linguagens chamam de interface.
 
-```rust
+```rust,playground
 trait Resumo {
     fn resumo(&self) -> String;
 }

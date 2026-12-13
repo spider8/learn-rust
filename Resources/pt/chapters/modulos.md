@@ -51,7 +51,7 @@ Um módulo pode ter outros dentro. O caminho até um item parte de um destes lug
 - `super::`, o módulo de cima;
 - ou o nome de um módulo visível dali, como em `cozinha::preparar`.
 
-```rust
+```rust,playground
 mod restaurante {
     pub fn abrir() -> String {
         format!("{} e {}", salao::arrumar(), self::salao::mesas())

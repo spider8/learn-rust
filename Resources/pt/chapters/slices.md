@@ -28,7 +28,7 @@ Uma **slice** resolve isso. Ela é uma referência para um trecho contínuo de o
 
 Um trecho de um `String` se escreve com um intervalo entre colchetes, depois de um `&`:
 
-```rust
+```rust,playground
 let frase = String::from("olá mundo");
 let mundo = &frase[5..10];
 let inicio = &frase[..4];     // do começo até antes do byte 4

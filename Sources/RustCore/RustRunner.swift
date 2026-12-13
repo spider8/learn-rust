@@ -140,7 +140,8 @@ public actor RustRunner {
             return TestResult(index: index, test: test, outcome: .timedOut, message: nil, left: nil, right: nil, location: nil,
                               output: TestOutput.captured(result.stdout, test: name) ?? "")
         }
-        if result.status == 0, result.stdout.contains("test \(name) ... ok") {
+        if result.status == 0,
+           result.stdout.contains("test \(name) ... ok") || result.stdout.contains("test \(name) - should panic ... ok") {
             return TestResult(index: index, test: test, outcome: .passed, message: nil, left: nil, right: nil, location: nil, output: "")
         }
         let failure = TestOutput.failure(stdout: result.stdout, stderr: result.stderr, test: name, status: result.status,
@@ -151,7 +152,7 @@ public actor RustRunner {
 
     // MARK: Programas
 
-    /// Compila um programa com `fn main` e roda. O arquivo se chama `fileName`, e é esse o nome
+    /// Compila e roda um programa ou uma suíte marcada com `// rustc --test`. É `fileName`
     /// que aparece nas mensagens do compilador.
     public func run(_ code: String, fileName: String = "main.rs") async -> RunOutcome {
         let clock = ContinuousClock()
@@ -164,7 +165,8 @@ public actor RustRunner {
         let binary = dir.appendingPathComponent("programa")
         do {
             try code.write(to: dir.appendingPathComponent(fileName), atomically: true, encoding: .utf8)
-            let compile = try await rustc([fileName, "-o", binary.path], in: dir)
+            let flags = CodeExample.usesTestHarness(code) ? ["--test"] : []
+            let compile = try await rustc(flags + [fileName, "-o", binary.path], in: dir)
             let diagnostics = Diagnostic.parse(compile.stderr)
             let compileTime = clock.now - start
             guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {

@@ -92,7 +92,7 @@ fn main() {
 
 Esse `match` que devolve o erro ou continua com o valor é tão comum que tem um operador. O `?` depois de um `Result` faz exatamente isso: no `Ok`, entrega o valor; no `Err`, sai da função devolvendo o erro.
 
-```rust
+```rust,playground
 use std::num::ParseIntError;
 
 fn somar(a: &str, b: &str) -> Result<i32, ParseIntError> {

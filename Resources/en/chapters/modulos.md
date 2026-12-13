@@ -51,7 +51,7 @@ A module can have other modules inside it. The path to an item starts from one o
 - `super::`, the parent module;
 - or the name of a module visible from there, as in `kitchen::prepare`.
 
-```rust
+```rust,playground
 mod restaurant {
     pub fn open() -> String {
         format!("{} and {}", dining_room::set_up(), self::dining_room::tables())

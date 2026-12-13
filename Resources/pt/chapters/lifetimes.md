@@ -75,7 +75,7 @@ Anotar um lifetime não muda quanto tempo nada vive. É uma descrição da rela�
 
 Se a referência devolvida só pode vir de um dos parâmetros, só ele leva o `'a`. O outro fica livre e pode morrer antes:
 
-```rust
+```rust,playground
 fn antes_de<'a>(texto: &'a str, separador: &str) -> &'a str {
     match texto.find(separador) {
         Some(i) => &texto[..i],

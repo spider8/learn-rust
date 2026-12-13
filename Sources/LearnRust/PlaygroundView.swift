@@ -236,6 +236,8 @@ struct PlaygroundView: View {
                     Pill(text: app.t("Doesn't compile", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
                 } else if outcome.panic != nil {
                     Pill(text: app.t("Panic", "Pânico"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+                } else if let status = outcome.process?.status, status != 0 {
+                    Pill(text: app.t("Failed", "Falhou"), color: Theme.fail, symbol: "xmark")
                 } else {
                     Pill(text: app.t("Ran", "Executado"), color: Theme.pass, symbol: "checkmark")
                 }
@@ -268,18 +270,24 @@ struct PlaygroundInspector: View {
     @Environment(AppModel.self) private var app
     @State private var pending: String?
 
+    private var samples: [(title: String, code: String)] {
+        Playground.samples(app.language) + app.course.chapters.compactMap { chapter in
+            chapter.sample.map { ("\(chapter.number). \(chapter.title)", $0) }
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(app.t("Playground", "Rascunho")).font(Theme.panelTitle)
                     MarkdownText(text: app.t(
-                        "A single file with `fn main`, to try an idea, run a chapter example or provoke the compiler on purpose. The code is saved between launches.",
-                        "Um arquivo só, com `fn main`, para testar uma ideia, rodar um exemplo de capítulo ou provocar o compilador de propósito. O código fica salvo entre uma abertura e outra."), size: 13.5)
+                        "Run a program with `fn main` or put `// rustc --test` on the first line to run tests. Your code is saved between launches.",
+                        "Execute um programa com `fn main` ou escreva `// rustc --test` na primeira linha para rodar testes. O código fica salvo entre sessões."), size: 13.5)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     LabelText(app.t("Examples", "Exemplos")).padding(.bottom, 6)
-                    ForEach(Playground.samples(app.language), id: \.title) { sample in
+                    ForEach(samples, id: \.title) { sample in
                         Button { load(sample.code) } label: {
                             HStack {
                                 Image(systemName: "doc.text").foregroundStyle(Theme.secondary)
@@ -324,9 +332,7 @@ struct PlaygroundInspector: View {
 
     private func load(_ code: String) {
         let current = app.playground.code
-        let isSample = AppLanguage.allCases.contains { language in
-            current == Playground.starter(language) || Playground.samples(language).contains { $0.code == current }
-        }
+        let isSample = samples.contains { $0.code == current }
         if isSample { app.playground.open(code) } else { pending = code }
     }
 }

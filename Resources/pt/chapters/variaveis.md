@@ -49,7 +49,7 @@ O `mut` é uma marca para o leitor: aqui algo vai mudar. Use quando precisar, e 
 
 Um novo `let` com um nome que já existe cria uma variável **nova**, que esconde a anterior. Isso se chama sombreamento (*shadowing*):
 
-```rust
+```rust,playground
 let x = 5;
 let x = x + 1;      // um x novo, calculado a partir do antigo
 {

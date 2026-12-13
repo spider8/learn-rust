@@ -5,7 +5,8 @@
     "summary": "O que é o Rust, como um arquivo de texto vira um executável e por que vale ler com calma cada mensagem do compilador.",
     "exercises": [
       "ola",
-      "formatacao"
+      "formatacao",
+      "coluna-longa"
     ]
   },
   {
@@ -15,7 +16,8 @@
     "exercises": [
       "variaveis1",
       "sombreamento",
-      "constante"
+      "constante",
+      "nome-de-fora"
     ]
   },
   {
@@ -27,7 +29,9 @@
       "forno",
       "porcentagem",
       "volume",
-      "tuplas"
+      "tuplas",
+      "cast-tardio",
+      "sem-temporaria"
     ]
   },
   {
@@ -38,7 +42,9 @@
       "condicao",
       "loop-valor",
       "collatz",
-      "fibonacci"
+      "fibonacci",
+      "intervalo-fechado",
+      "revisao-tarifa"
     ]
   },
   {
@@ -49,7 +55,8 @@
       "copia-ou-move",
       "tupla-movida",
       "enfatizar",
-      "medir"
+      "medir",
+      "array-copy"
     ]
   },
   {
@@ -72,7 +79,9 @@
       "palavras",
       "corte-no-acento",
       "meio-da-lista",
-      "iniciais"
+      "iniciais",
+      "bytes-do-cafe",
+      "sem-alocacao"
     ]
   },
   {
@@ -95,7 +104,8 @@
       "faixa-etaria",
       "formas",
       "sinal-esquecido",
-      "dividir"
+      "dividir",
+      "opcao-direta"
     ]
   },
   {
@@ -107,7 +117,8 @@
       "media-mediana",
       "contar-palavras",
       "palindromo",
-      "sem-indice"
+      "sem-indice",
+      "limpar-fila"
     ]
   },
   {
@@ -118,7 +129,10 @@
       "para-no-erro",
       "ler-porta",
       "dobro-com-erro",
-      "somar-linhas"
+      "somar-linhas",
+      "valor-padrao",
+      "propagar",
+      "revisao-pedido"
     ]
   },
   {
@@ -140,7 +154,8 @@
       "padrao-ou-proprio",
       "bichos",
       "ponto-na-tela",
-      "converter-erro"
+      "converter-erro",
+      "conversao-segura"
     ]
   },
   {
@@ -163,19 +178,67 @@
       "preguicoso",
       "estatisticas",
       "contagem-regressiva",
-      "sem-for"
+      "sem-for",
+      "sem-coletar",
+      "revisao-ranking"
     ]
   },
   {
     "id": "ponteiros-concorrencia",
-    "title": "Smart pointers e threads",
-    "summary": "Box para tipos recursivos, Drop, Rc para vários donos, RefCell para a regra conferida ao rodar, e threads com move, canais e Arc<Mutex<T>>.",
+    "title": "Box, Rc e Weak",
+    "summary": "Um dono, vários donos e uma referência que pode expirar. Como desfazer ciclos e prever quando um valor será descartado.",
     "exercises": [
       "pasta-infinita",
       "lista-ligada",
       "donos-do-rc",
+      "ultimo-dono",
+      "atalhos"
+    ]
+  },
+  {
+    "id": "mutabilidade-interior",
+    "title": "Mutabilidade interior",
+    "summary": "Atualize um contador com Cell e aprenda a controlar a duração dos empréstimos de um RefCell.",
+    "exercises": [
+      "guarda-viva",
+      "soltar-guarda",
+      "zerar-cell",
+      "acesso-ocupado"
+    ]
+  },
+  {
+    "id": "concorrencia",
+    "title": "Threads e comunicação",
+    "summary": "Divida trabalho, envie resultados por canais e compartilhe estado com Arc e Mutex.",
+    "exercises": [
       "mover-para-thread",
-      "soma-em-threads"
+      "soma-em-threads",
+      "canal-fechado",
+      "canal-em-ordem",
+      "dobrar-em-thread"
+    ]
+  },
+  {
+    "id": "testes",
+    "title": "Escrevendo testes",
+    "summary": "Escreva testes que diferenciem uma solução correta de um erro plausível. Execute com rustc e conheça o fluxo do Cargo.",
+    "exercises": [
+      "teste-de-limite",
+      "testar-capacidade",
+      "testar-faixa",
+      "testar-estado",
+      "testar-erro"
+    ]
+  },
+  {
+    "id": "revisao",
+    "title": "Revisão cumulativa",
+    "summary": "Da linha de texto ao relatório de uma estação de coleta. Combine referências, Result, coleções, iteradores e testes.",
+    "exercises": [
+      "ler-leitura",
+      "agrupar-leituras",
+      "resumo-estacoes",
+      "relatorio-estacoes"
     ]
   }
 ]

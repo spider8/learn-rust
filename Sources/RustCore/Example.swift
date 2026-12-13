@@ -4,6 +4,11 @@ import Foundation
 /// mesmas): a linha de abertura diz o que fazer com ele, e linhas que começam com `# ` rodam mas
 /// não aparecem.
 public struct CodeExample: Sendable, Hashable {
+    /// A diretiva acompanha o código ao abrir, editar e salvar o Rascunho.
+    public static func usesTestHarness(_ code: String) -> Bool {
+        code.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).first == "// rustc --test"
+    }
+
     public enum Mode: Sendable, Hashable {
         /// Compila e roda.
         case run
@@ -59,7 +64,7 @@ public struct CodeExample: Sendable, Hashable {
             if trimmed.hasPrefix("# ") { return String(line.prefix(line.count - trimmed.count)) + trimmed.dropFirst(2) }
             return line
         }.joined(separator: "\n")
-        source = code.contains("fn main") ? code + "\n" : "fn main() {\n" + code + "\n}\n"
+        source = Self.usesTestHarness(code) || code.contains("fn main") ? code + "\n" : "fn main() {\n" + code + "\n}\n"
     }
 
     public var runnable: Bool { mode != .display }

@@ -92,7 +92,7 @@ fn main() {
 
 That `match` which either returns the error or carries on with the value is so common that it has an operator. The `?` after a `Result` does exactly that: on `Ok`, it hands over the value; on `Err`, it leaves the function returning the error.
 
-```rust
+```rust,playground
 use std::num::ParseIntError;
 
 fn add(a: &str, b: &str) -> Result<i32, ParseIntError> {

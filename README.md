@@ -22,9 +22,9 @@ and solving exercises graded by tests, with the rustc on your machine.
 
 ## What's inside
 
-- **16 chapters**, from *Hello, compiler* to *Smart pointers and threads*, by way of ownership, borrowing, slices, structs, enums, collections, errors, modules, generics and traits, lifetimes, closures and iterators. There are 151 Rust blocks, 145 of which run in the app, including those that fail to compile on purpose, and 11 drawings of the stack and the heap.
-- **67 exercises** of four kinds: **Make it compile**, where the file starts out broken and the compiler tells you what to do; **Implement**, where you write the functions until the 220 tests pass; **Predict**, where you read a program and bet on what rustc will do before you see it; and **Refactor**, where the code already works and has to keep working without a given word, such as `clone` or `len`.
-- **Playground:** a `main.rs` of your own, for trying ideas and reading compiler errors at your own pace.
+- **20 chapters**, from *Hello, compiler* to *Cumulative review*, by way of ownership, borrowing, slices, structs, enums, collections, errors, modules, generics and traits, lifetimes, closures and iterators, smart pointers, interior mutability, concurrency and writing tests. There are 163 Rust blocks, 156 of which run in the app, including those that fail to compile on purpose, and 20 drawings of the stack and the heap.
+- **102 exercises** of four kinds: **Make it compile**, where the file starts out broken and the compiler tells you what to do; **Implement**, where you write functions (or assertions that catch faulty implementations) until the 305 tests pass; **Predict**, where you read a program and bet on what rustc will do before you see it; and **Refactor**, where the code already works and has to keep working without a given word, such as `clone` or `len`.
+- **Playground:** a `main.rs` of your own with 20 ready-to-load examples, support for `// rustc --test` on the first line to run unit tests directly, and compiler errors at your own pace.
 - **Errors explained:** the most common codes (E0382, E0384, E0308, E0502 and 22 others) come with a short explanation, next to the original message and the full `rustc --explain`.
 
 The whole app exists in English and in Brazilian Portuguese: interface, chapters, exercises, tests and explanations. The **Language** menu switches on the spot, and each language keeps its own progress. On first launch the app follows the first preferred language in macOS (any Portuguese variant opens in Portuguese; everything else, in English). Nothing leaves your machine: the app calls your local `rustc`.
@@ -51,22 +51,29 @@ Hints open one at a time. The solution is one click away, with a confirmation, a
 | --- | --- | --- | --- |
 | 1 | Hello, compiler | Make it compile | reading the error and following the `help` |
 | 1 | Profile card | Implement | `format!`, decimal places and alignment |
+| 1 | Does it fit? | Predict | minimum width in format! |
 | 2 | Mutable by choice | Make it compile | `let mut` and E0384 |
 | 2 | Text that becomes a number | Make it compile | shadowing |
 | 2 | Points per correct answer | Make it compile | `const` with an explicit type |
+| 2 | Two identical names | Predict | shadowing and scope |
 | 3 | One semicolon too many | Make it compile | expressions and E0308 |
 | 3 | Oven time | Implement | constants and `saturating_sub` |
 | 3 | Rounded percentage | Implement | `as`, integer division and rounding |
 | 3 | Volume control | Implement | `u8`, saturation and overflow |
 | 3 | Division with a remainder | Implement | tuples as return values |
+| 3 | When to convert? | Predict | integer division before a cast |
+| 3 | Area without reassignment | Refactor | return expression |
 | 4 | A number as a condition | Predict | `if` only takes a `bool` |
 | 4 | The value of a loop | Predict | `break` with a value |
 | 4 | Collatz sequence | Implement | `while` and `if` as an expression |
 | 4 | Fibonacci with a loop | Implement | `for` over a range, without exponential recursion |
+| 4 | Both endpoints | Refactor | inclusive range |
+| 4 | Review · Tiered fares | Implement | function, condition and tuple |
 | 5 | Copy or move | Predict | `Copy` types and `String` |
 | 5 | Tuples that copy and tuples that move | Predict | `Copy` in tuples |
 | 5 | Ownership coming back | Make it compile | moving into a function and back, E0382 |
 | 5 | Measure and give back | Implement | returning ownership in a tuple |
+| 5 | A large array | Predict | Copy for arrays |
 | 6 | Borrowing to read and to change | Make it compile | `&` and `&mut` as parameters |
 | 6 | Is the borrow over yet? | Predict | a borrow lasts until its last use |
 | 6 | Looking and changing at the same time | Make it compile | E0502 |
@@ -76,6 +83,8 @@ Hints open one at a time. The solution is one click away, with a confirmation, a
 | 7 | Cut at the accent | Predict | ranges count bytes, not letters |
 | 7 | The middle of the list | Implement | slices of arrays and short lists |
 | 7 | Accept both | Make it compile | `&str` instead of `&String` in parameters |
+| 7 | Measuring café | Predict | bytes and characters |
+| 7 | Slice without allocating | Refactor | string slice |
 | 8 | Rectangles | Implement | `impl`, `&self`, associated functions and `Self` |
 | 8 | Print and compare | Make it compile | `#[derive(Debug, PartialEq)]` |
 | 8 | The rest from another | Predict | `..other` moves the fields that aren't `Copy` |
@@ -85,15 +94,20 @@ Hints open one at a time. The solution is one click away, with a confirmation, a
 | 9 | The area of each shape | Implement | variants with data and patterns |
 | 9 | The new variant | Make it compile | E0004: `match` has to cover everything |
 | 9 | A division that might be missing | Implement | `Option` instead of null |
+| 9 | Optional points | Refactor | Option patterns |
 | 10 | Fourth in line | Predict | `get` returns an `Option`, indexing panics |
 | 10 | Mean and median | Implement | `Vec`, sorting and `Option<f64>` |
 | 10 | Counting words | Implement | `HashMap` and `entry` |
 | 10 | Backwards | Implement | `chars()` and multi-byte letters |
 | 10 | No counting positions | Refactor | `for` over `&v` and `&mut v` |
+| 10 | Clean the queue | Refactor | Vec::retain |
 | 11 | Stops at the first error | Predict | `?` returns from the function |
 | 11 | Parsing a port | Implement | `Result` with an error enum |
 | 11 | ? without a Result | Make it compile | E0277: `?` needs a `Result` to return |
 | 11 | Adding line by line | Implement | the `?` operator |
+| 11 | Does the fallback run? | Predict | evaluation of unwrap_or |
+| 11 | The short path | Refactor | propagation with ? |
+| 11 | Review · Order line | Implement | slice, tuple and Result |
 | 12 | Who is who | Predict | `self`, `super` and `crate` |
 | 12 | Locked scoreboard | Make it compile | E0624: private methods |
 | 12 | Thermometer | Implement | a private field that enforces a rule |
@@ -102,6 +116,7 @@ Hints open one at a time. The solution is one click away, with a confirmation, a
 | 13 | Animals that introduce themselves | Implement | implementing a trait and replacing the default method |
 | 13 | A point on the screen | Make it compile | implementing `Display` |
 | 13 | Convert the error | Make it compile | E0277: `?` converts the error with `From` |
+| 13 | Widen without a cast | Refactor | From and lossless conversion |
 | 14 | The longest one | Make it compile | E0106: saying where the reference comes from |
 | 14 | Short scope | Predict | the result lives as long as the shorter one |
 | 14 | Tied too tightly | Make it compile | E0597: tying only the parameter the output comes from |
@@ -111,11 +126,31 @@ Hints open one at a time. The solution is one click away, with a confirmation, a
 | 15 | Class grades | Implement | `filter`, `map`, `count`, `sum` and `collect` |
 | 15 | Countdown | Implement | implementing `Iterator` |
 | 15 | No loops | Refactor | `map`, `filter`, `collect` and `all` instead of `for` |
+| 15 | Stop at the first | Refactor | lazy search |
+| 15 | Review · Podium | Implement | lifetimes, tuples and iterators |
 | 16 | A folder inside a folder | Make it compile | E0072: a recursive type needs a `Box` |
 | 16 | Linked list | Implement | `Box` in a recursive type |
 | 16 | How many owners | Predict | `Rc` counts the owners |
-| 16 | Taking it to the thread | Make it compile | E0373: `move` in the thread's closure |
-| 16 | Splitting the work | Implement | `spawn`, `JoinHandle`, `join` and `Arc<Mutex<T>>` |
+| 16 | A temporary owner | Predict | Weak and upgrade |
+| 16 | Live shortcuts | Implement | Weak::upgrade and filter_map |
+| 17 | The reader is still here | Predict | RefCell guard lifetime |
+| 17 | Release the guard | Refactor | RefMut scope |
+| 17 | Shift change | Implement | Cell::replace |
+| 17 | Try without panicking | Implement | try_borrow_mut |
+| 18 | Taking it to the thread | Make it compile | E0373: `move` in the thread's closure |
+| 18 | Splitting the work | Implement | `spawn`, `JoinHandle`, `join` and `Arc<Mutex<T>>` |
+| 18 | The last sender | Predict | queued mpsc messages |
+| 18 | The last message | Implement | channel shutdown |
+| 18 | Double on another thread | Implement | spawn, move and JoinHandle |
+| 19 | The missed case | Predict | boundaries and assert_eq! |
+| 19 | Test capacity | Implement | assert! and boundary cases |
+| 19 | Test the bounds | Implement | assert_eq! at boundaries |
+| 19 | Return value and state | Implement | side effects on &mut Vec |
+| 19 | Distinguish errors | Implement | assertions on Result |
+| 20 | Parse a reading | Implement | slices, error enum and Result |
+| 20 | Totals by station | Implement | BTreeMap, i64 and ordering |
+| 20 | Filter and highlight | Implement | lifetimes, iterators and Option |
+| 20 | Complete report | Implement | cumulative course review |
 
 In a **Predict** exercise, the program is read-only. Once you answer, the app shows whether you got it right, explains why and compiles the program for real, with rustc's output or error next to the explanation. In a **Refactor**, the forbidden words (outside comments and quoted strings) reject the answer before it compiles, with the line of each one.
 
@@ -125,7 +160,7 @@ In a **Predict** exercise, the program is read-only. Once you answer, the app sh
 
 ![The Playground with error E0382](docs/screenshots/playground.png)
 
-The Playground compiles `main.rs` in debug mode, like `cargo run`: integer overflow and an index past the end of a vector become a `panic!`. Only the standard library is available, standard input is empty and the program is stopped after 5 seconds. The code is saved between launches.
+The Playground compiles `main.rs` in debug mode, like `cargo run`: integer overflow and an index past the end of a vector become a `panic!`. Starting the file with `// rustc --test` runs `#[test]` functions through `rustc --test`. Only the standard library is available, standard input is empty and the program is stopped after 5 seconds. The code is saved between launches.
 
 ## Running it
 
@@ -157,10 +192,10 @@ Progress (each exercise's code, opened hints, chapters read and the Playground) 
 swift test
 ```
 
-With rustc installed, the 37 tests (some repeated for each exercise or language) check, in both languages, that:
+With rustc installed, the 39 tests (some repeated for each exercise or language) check, in both languages, that:
 
 - each exercise's solution passes every test, and the starter code doesn't (in **Implement** exercises it compiles and fails; in **Make it compile** it doesn't compile, and the error code the exercise mentions is the one rustc gives; in **Refactor** it uses the forbidden word);
-- 82 plausible wrong answers per language fail at least one test or are rejected;
+- 94 plausible wrong answers per language fail at least one test or are rejected;
 - the right answer to each **Predict** is what rustc does with the program: the same error, the same output or the same panic;
 - each chapter example does what the text says: it compiles and runs without warnings, doesn't compile (with the error code the text mentions), panics or warns, according to the block's tag;
 - every memory drawing in the chapters parses without errors, and every section heading is second-level;
@@ -200,7 +235,7 @@ Tests/RustCoreTests/   core tests and wrong answers for each exercise (WrongAnsw
 Icon/                  the layered icon (Icon Composer) and the script that compiles it
 ```
 
-The chapter code blocks follow mdBook's tags, and are the same in both languages: `rust` runs, `rust,compile_fail` fails to compile on purpose, `rust,should_panic` panics, `rust,ignore` is only shown. There is one extra tag, `rust,aviso`, for examples that exist to show a compiler warning, and the expected error code can come along: `rust,compile_fail,E0382`.
+The chapter code blocks follow mdBook's tags, and are the same in both languages: `rust` runs, `rust,playground` also lists the example in the Playground panel, `rust,compile_fail` fails to compile on purpose, `rust,should_panic` panics, `rust,ignore` is only shown. There is one extra tag, `rust,aviso`, for examples that exist to show a compiler warning, and the expected error code can come along: `rust,compile_fail,E0382`.
 
 A ` ```memoria ` block becomes a drawing. A line with no indent opens a stack frame (the function's name) or the `heap`; indented lines are `name: value`, where the value is text, `moved` or `-> target note`, and the target is a heap block, one of its cells counting from zero (`a[4]`, for a slice that starts in the middle) or `frame.variable`. In the heap, `id: [c e l l s]` or `id: freed`. A `--- title` line starts a new step. The Portuguese chapters write `movido` and `liberado`; both spellings work in either language.
 

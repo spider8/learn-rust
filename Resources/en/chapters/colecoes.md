@@ -78,7 +78,7 @@ A `Vec` holds items of a single type. For a list that mixes kinds, use an enum w
 
 A `String` is a `Vec<u8>` with a promise: the bytes form valid UTF-8. That is why its length is in bytes, and an accented letter takes more than one:
 
-```rust
+```rust,playground
 let word = String::from("café");
 println!("{} bytes", word.len());
 println!("{} letters", word.chars().count());

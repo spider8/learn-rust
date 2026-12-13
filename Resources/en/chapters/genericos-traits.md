@@ -95,7 +95,7 @@ The `impl<T: PartialOrd>` says these methods exist for every `Pair<T>` in which 
 
 A **trait** describes a behavior that several types can share: a set of methods, with their signatures, that each type implements in its own way. It is what other languages call an interface.
 
-```rust
+```rust,playground
 trait Summary {
     fn summarize(&self) -> String;
 }
