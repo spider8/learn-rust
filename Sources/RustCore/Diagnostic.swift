@@ -43,10 +43,20 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
 
     public var primarySpan: Span? { spans.first(where: \.isPrimary) ?? spans.first }
 
-    /// A linha principal, se ela cai no arquivo indicado.
+    /// A linha principal, se ela cai no arquivo indicado (aceita tanto `main.rs` quanto `src/main.rs`).
     public func line(in file: String) -> Int? {
-        guard let span = primarySpan, span.file == file else { return nil }
+        guard let span = primarySpan, Self.matches(span.file, file: file) else { return nil }
         return span.line
+    }
+
+    /// O nome do arquivo principal sem o prefixo `src/` que o Cargo acrescenta.
+    public var normalizedFile: String? {
+        guard let file = primarySpan?.file else { return nil }
+        return file.hasPrefix("src/") ? String(file.dropFirst(4)) : file
+    }
+
+    public static func matches(_ spanFile: String, file: String) -> Bool {
+        spanFile == file || spanFile == "src/\(file)" || (file.hasPrefix("src/") && spanFile == String(file.dropFirst(4)))
     }
 
     /// Lê a saída de erro do rustc: um objeto JSON por linha. Linhas que não são JSON (o rustc
@@ -93,6 +103,37 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
                                   code: nil, lint: nil, explanation: nil, spans: [], children: [], rendered: text))
         }
         return out
+    }
+
+    /// Lê a saída JSON do `cargo build --message-format=json` ou `cargo test --no-run --message-format=json`.
+    /// Devolve os diagnósticos do compilador e os executáveis produzidos.
+    public static func parseCargo(stdout: String, stderr: String = "") -> (diagnostics: [Diagnostic], executables: [URL]) {
+        var messageLines: [String] = []
+        var executables: [URL] = []
+        for line in stdout.split(separator: "\n", omittingEmptySubsequences: true) {
+            guard line.first == "{", let data = line.data(using: .utf8),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let reason = obj["reason"] as? String else { continue }
+            if reason == "compiler-message", let message = obj["message"],
+               let msgData = try? JSONSerialization.data(withJSONObject: message),
+               let msgLine = String(data: msgData, encoding: .utf8) {
+                messageLines.append(msgLine)
+            } else if reason == "compiler-artifact", let exe = obj["executable"] as? String, !exe.isEmpty {
+                let url = URL(fileURLWithPath: exe)
+                if !executables.contains(url) { executables.append(url) }
+            }
+        }
+        var diagnostics = parse(messageLines.joined(separator: "\n"))
+        if diagnostics.filter({ $0.level == .error }).isEmpty {
+            let trimmed = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.contains("error:") {
+                let lines = trimmed.split(separator: "\n").map(String.init)
+                let firstError = lines.first { $0.trimmingCharacters(in: .whitespaces).hasPrefix("error") } ?? lines.first ?? trimmed
+                diagnostics.append(Diagnostic(id: diagnostics.count, level: .error, message: firstError,
+                                              code: nil, lint: nil, explanation: nil, spans: [], children: [], rendered: trimmed))
+            }
+        }
+        return (diagnostics, executables)
     }
 
     private struct Raw: Decodable {

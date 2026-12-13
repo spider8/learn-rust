@@ -24,7 +24,7 @@ and solving exercises graded by tests, with the rustc on your machine.
 
 - **20 chapters**, from *Hello, compiler* to *Cumulative review*, by way of ownership, borrowing, slices, structs, enums, collections, errors, modules, generics and traits, lifetimes, closures and iterators, smart pointers, interior mutability, concurrency and writing tests. There are 163 Rust blocks, 156 of which run in the app, including those that fail to compile on purpose, and 20 drawings of the stack and the heap.
 - **102 exercises** of four kinds: **Make it compile**, where the file starts out broken and the compiler tells you what to do; **Implement**, where you write functions (or assertions that catch faulty implementations) until the 305 tests pass; **Predict**, where you read a program and bet on what rustc will do before you see it; and **Refactor**, where the code already works and has to keep working without a given word, such as `clone` or `len`.
-- **Playground:** a `main.rs` of your own with 20 ready-to-load examples, support for `// rustc --test` on the first line to run unit tests directly, and compiler errors at your own pace.
+- **Playground:** a multi-file Rust lab with **19 interactive experiments** (basics & `stdin`, memory & allocation, implementation comparisons, multi-file & Cargo) plus **16 chapter examples**, an **Input (`stdin`)** editor, **Debug/Release** profiles, `// rustc --test`, and local **Cargo** support (`cargo build`, `cargo test` and export).
 - **Errors explained:** the most common codes (E0382, E0384, E0308, E0502 and 22 others) come with a short explanation, next to the original message and the full `rustc --explain`.
 
 The whole app exists in English and in Brazilian Portuguese: interface, chapters, exercises, tests and explanations. The **Language** menu switches on the spot, and each language keeps its own progress. On first launch the app follows the first preferred language in macOS (any Portuguese variant opens in Portuguese; everything else, in English). Nothing leaves your machine: the app calls your local `rustc`.
@@ -160,7 +160,7 @@ In a **Predict** exercise, the program is read-only. Once you answer, the app sh
 
 ![The Playground with error E0382](docs/screenshots/playground.png)
 
-The Playground compiles `main.rs` in debug mode, like `cargo run`: integer overflow and an index past the end of a vector become a `panic!`. Starting the file with `// rustc --test` runs `#[test]` functions through `rustc --test`. Only the standard library is available, standard input is empty and the program is stopped after 5 seconds. The code is saved between launches.
+The Playground runs single- or multi-file projects via `rustc` or **Cargo**, in **Debug** (where integer overflow and out-of-bounds indexing panic) or **Release** (optimizations on, for timing comparisons). Use the tab bar to add `.rs` modules, edit `Cargo.toml`, or export a standalone Cargo folder; use the **Input (`stdin`)** tab to pass standard input; press **⌘↩** to run and **⇧⌘↩** to run tests (`rustc --test` or `cargo test`). The inspector includes 19 categorized interactive experiments (stdin, type sizes & reallocations, implementation comparisons, multi-file & Cargo) alongside all 16 chapter examples. Execution stops after 5 seconds and the project is saved between launches.
 
 ## Running it
 
@@ -192,7 +192,7 @@ Progress (each exercise's code, opened hints, chapters read and the Playground) 
 swift test
 ```
 
-With rustc installed, the 39 tests (some repeated for each exercise or language) check, in both languages, that:
+With rustc installed, the 46 tests (some repeated for each exercise or language) check, in both languages, that:
 
 - each exercise's solution passes every test, and the starter code doesn't (in **Implement** exercises it compiles and fails; in **Make it compile** it doesn't compile, and the error code the exercise mentions is the one rustc gives; in **Refactor** it uses the forbidden word);
 - 94 plausible wrong answers per language fail at least one test or are rejected;
@@ -211,6 +211,7 @@ Without rustc, the tests that need it are skipped.
 | Shortcut | Action |
 | --- | --- |
 | ⌘↩ | Test the exercise (or answer, in a **Predict**), or run the Playground |
+| ⇧⌘↩ | Run tests in the Playground (`rustc --test` or `cargo test`) |
 | ⌘[ and ⌘] | Previous and next exercise |
 | ⌥⌘0 | Show or hide the panel |
 | ⌘+, ⌘− and ⌘0 | Make text bigger, smaller and back to normal |
@@ -220,7 +221,8 @@ Without rustc, the tests that need it are skipped.
 ```
 Sources/RustCore/      the core, with no UI: finds rustc, compiles, runs and reads the output
   Toolchain.swift        where rustc is and which environment to call it with
-  RustRunner.swift       exercise tests and running the Playground and the examples
+  RustRunner.swift       exercise tests and running the Playground (rustc and Cargo) and examples
+  PlaygroundProject.swift multi-file workspace, Cargo export and 19 bilingual experiments
   Diagnostic.swift       errors and warnings from --error-format=json
   ErrorGlossary.swift    explanations of the most common errors, in English and Portuguese
   Course.swift           chapters and exercises read from Resources/<language>/

@@ -301,6 +301,9 @@ struct ExerciseCommands: Commands {
             Button(language.t("Run", "Executar")) { playground?.run() }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(playground == nil)
+            Button(language.t("Run Tests", "Rodar testes")) { playground?.runTests() }
+                .keyboardShortcut(.return, modifiers: [.command, .shift])
+                .disabled(playground == nil)
         }
     }
 }

@@ -48,6 +48,20 @@ import Testing
         }
     }
 
+    @Test func playgroundExperimentsHaveParity() {
+        let ptExp = PlaygroundExperiment.library(.pt)
+        let enExp = PlaygroundExperiment.library(.en)
+        #expect(ptExp.map(\.id) == enExp.map(\.id))
+        #expect(ptExp.map(\.category) == enExp.map(\.category))
+        #expect(ptExp.map(\.expectPanic) == enExp.map(\.expectPanic))
+        for (a, b) in zip(ptExp, enExp) {
+            #expect(a.workspace.engine == b.workspace.engine, "\(a.id): engine")
+            #expect(a.workspace.profile == b.workspace.profile, "\(a.id): profile")
+            #expect(a.workspace.files.count == b.workspace.files.count, "\(a.id): files")
+            #expect(a.workspace.stdin.isEmpty == b.workspace.stdin.isEmpty, "\(a.id): stdin")
+        }
+    }
+
     func headings(_ text: String) -> [Substring] {
         var inCode = false
         return text.split(separator: "\n").filter { line in
@@ -134,6 +148,11 @@ import Testing
             }
             out.append((exercise.id, parts.joined(separator: "\n")))
             out.append((exercise.id + " (código)", [exercise.starter, exercise.solution, exercise.tests].map(codeProse).joined(separator: "\n")))
+        }
+        for exp in PlaygroundExperiment.library(course.language) {
+            out.append(("playground/\(exp.id)", exp.title + "\n" + exp.summary))
+            let codeText = exp.workspace.files.filter { $0.name.hasSuffix(".rs") }.map { codeProse($0.content) }.joined(separator: "\n")
+            out.append(("playground/\(exp.id) (código)", codeText))
         }
         return out
     }

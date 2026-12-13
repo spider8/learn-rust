@@ -22,6 +22,7 @@ public enum ProcessRunner {
         arguments: [String] = [],
         in directory: URL? = nil,
         environment: [String: String]? = nil,
+        stdin: String? = nil,
         timeout: Duration = .seconds(10),
         outputLimit: Int = 256 * 1024
     ) async throws -> ProcessResult {
@@ -30,7 +31,18 @@ public enum ProcessRunner {
         process.arguments = arguments
         process.currentDirectoryURL = directory
         if let environment { process.environment = environment }
-        process.standardInput = FileHandle.nullDevice
+        let inputPipe: Pipe?
+        let inputData: Data?
+        if let stdin, !stdin.isEmpty {
+            let pipe = Pipe()
+            process.standardInput = pipe
+            inputPipe = pipe
+            inputData = Data(stdin.utf8)
+        } else {
+            process.standardInput = FileHandle.nullDevice
+            inputPipe = nil
+            inputData = nil
+        }
         let out = Pipe()
         let err = Pipe()
         process.standardOutput = out
@@ -59,8 +71,18 @@ public enum ProcessRunner {
                 try process.run()
             } catch {
                 process.terminationHandler = nil
+                try? inputPipe?.fileHandleForWriting.close()
                 continuation.resume(throwing: error)
                 return
+            }
+            if let inputPipe, let inputData {
+                DispatchQueue.global().async {
+                    let handle = inputPipe.fileHandleForWriting
+                    // Evita SIGPIPE se o processo terminar antes de ler toda a entrada padrão.
+                    _ = fcntl(handle.fileDescriptor, F_SETNOSIGPIPE, 1)
+                    _ = try? handle.write(contentsOf: inputData)
+                    try? handle.close()
+                }
             }
             Task.detached {
                 try? await Task.sleep(for: timeout)

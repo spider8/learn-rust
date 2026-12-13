@@ -154,7 +154,24 @@ public actor RustRunner {
 
     /// Compila e roda um programa ou uma suíte marcada com `// rustc --test`. É `fileName`
     /// que aparece nas mensagens do compilador.
-    public func run(_ code: String, fileName: String = "main.rs") async -> RunOutcome {
+    public func run(_ code: String, fileName: String = "main.rs", stdin: String? = nil) async -> RunOutcome {
+        let workspace = PlaygroundWorkspace(files: [PlaygroundFile(name: fileName, content: code)], activeFile: fileName, stdin: stdin ?? "")
+        return await runWithRustc(workspace, entryFile: fileName, test: CodeExample.usesTestHarness(code))
+    }
+
+    /// Compila e roda o projeto do Rascunho (um ou vários arquivos, com `rustc` ou `Cargo`,
+    /// em Depuração ou Release, com entrada padrão opcional).
+    public func runProject(_ workspace: PlaygroundWorkspace, test: Bool = false) async -> RunOutcome {
+        switch workspace.engine {
+        case .rustc:
+            let useTest = test || CodeExample.usesTestHarness(workspace.mainCode)
+            return await runWithRustc(workspace, entryFile: "main.rs", test: useTest)
+        case .cargo:
+            return await runWithCargo(workspace, test: test)
+        }
+    }
+
+    private func runWithRustc(_ workspace: PlaygroundWorkspace, entryFile: String, test: Bool) async -> RunOutcome {
         let clock = ContinuousClock()
         let start = clock.now
         guard let dir = try? makeWorkDirectory() else {
@@ -164,9 +181,15 @@ public actor RustRunner {
         defer { try? FileManager.default.removeItem(at: dir) }
         let binary = dir.appendingPathComponent("programa")
         do {
-            try code.write(to: dir.appendingPathComponent(fileName), atomically: true, encoding: .utf8)
-            let flags = CodeExample.usesTestHarness(code) ? ["--test"] : []
-            let compile = try await rustc(flags + [fileName, "-o", binary.path], in: dir)
+            for file in workspace.files where file.name != "Cargo.toml" {
+                let safeName = URL(fileURLWithPath: file.name).lastPathComponent
+                guard !safeName.isEmpty, safeName != ".", safeName != ".." else { continue }
+                try file.content.write(to: dir.appendingPathComponent(safeName), atomically: true, encoding: .utf8)
+            }
+            var flags: [String] = []
+            if test { flags.append("--test") }
+            if workspace.profile == .release { flags.append("-O") }
+            let compile = try await rustc(flags + [entryFile, "-o", binary.path], in: dir)
             let diagnostics = Diagnostic.parse(compile.stderr)
             let compileTime = clock.now - start
             guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
@@ -177,11 +200,87 @@ public actor RustRunner {
                 return RunOutcome(diagnostics: shown, process: nil, compileTime: compileTime, panic: nil)
             }
             let process = try await ProcessRunner.run(binary, in: dir, environment: ["RUST_BACKTRACE": "0"],
+                                                      stdin: test ? nil : workspace.stdin,
                                                       timeout: Self.runTimeLimit, outputLimit: 128 * 1024)
             return RunOutcome(diagnostics: diagnostics, process: process, compileTime: compileTime,
                               panic: TestOutput.panic(in: process.stderr))
         } catch {
             return RunOutcome(diagnostics: [Self.appError(t("Could not run rustc: ", "Não deu para rodar o rustc: ") + error.localizedDescription)],
+                              process: nil, compileTime: clock.now - start, panic: nil)
+        }
+    }
+
+    private func runWithCargo(_ workspace: PlaygroundWorkspace, test: Bool) async -> RunOutcome {
+        let clock = ContinuousClock()
+        let start = clock.now
+        guard let cargoURL = toolchain.cargo else {
+            return RunOutcome(diagnostics: [Self.appError(t("Cargo was not found next to rustc.", "O cargo não foi encontrado ao lado do rustc."))],
+                              process: nil, compileTime: .zero, panic: nil)
+        }
+        guard let dir = try? makeWorkDirectory() else {
+            return RunOutcome(diagnostics: [Self.appError(t("Could not create the temporary folder.", "Não deu para criar a pasta temporária."))],
+                              process: nil, compileTime: .zero, panic: nil)
+        }
+        defer { try? FileManager.default.removeItem(at: dir) }
+        do {
+            try workspace.writeCargoProject(to: dir)
+            var args = test ? ["test", "--no-run"] : ["build"]
+            args += ["--message-format=json", "--color", "never"]
+            if workspace.profile == .release { args.append("--release") }
+            if !workspace.hasExternalDependencies { args.append("--offline") }
+
+            var env = toolchain.environment
+            let targetDir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("LearnRust/cargo-target", isDirectory: true)
+            try? FileManager.default.createDirectory(at: targetDir, withIntermediateDirectories: true)
+            env["CARGO_TARGET_DIR"] = targetDir.path
+
+            let compileTimeout: Duration = workspace.hasExternalDependencies ? .seconds(90) : .seconds(30)
+            let compile = try await ProcessRunner.run(cargoURL, arguments: args, in: dir, environment: env,
+                                                      timeout: compileTimeout, outputLimit: 2 * 1024 * 1024)
+            let parsed = Diagnostic.parseCargo(stdout: compile.stdout, stderr: compile.stderr)
+            let compileTime = clock.now - start
+            guard compile.status == 0, !parsed.executables.isEmpty else {
+                let shown = parsed.diagnostics.contains { $0.level == .error } ? parsed.diagnostics
+                    : parsed.diagnostics + [Self.appError(compile.timedOut
+                        ? t("cargo ran out of time.", "O cargo passou do prazo.")
+                        : t("cargo failed without producing an executable.", "O cargo falhou sem gerar um executável."))]
+                return RunOutcome(diagnostics: shown, process: nil, compileTime: compileTime, panic: nil)
+            }
+
+            if !test, let binary = parsed.executables.last {
+                let process = try await ProcessRunner.run(binary, in: dir, environment: ["RUST_BACKTRACE": "0"],
+                                                          stdin: workspace.stdin,
+                                                          timeout: Self.runTimeLimit, outputLimit: 128 * 1024)
+                return RunOutcome(diagnostics: parsed.diagnostics, process: process, compileTime: compileTime,
+                                  panic: TestOutput.panic(in: process.stderr))
+            }
+
+            // `cargo test --no-run` pode gerar executáveis para `lib.rs` e `main.rs`; rodamos todos.
+            var combinedOut = ""
+            var combinedErr = ""
+            var finalStatus: Int32 = 0
+            var totalDuration: Duration = .zero
+            var timedOut = false
+            var truncated = false
+            for binary in parsed.executables {
+                let proc = try await ProcessRunner.run(binary, in: dir, environment: ["RUST_BACKTRACE": "0"],
+                                                       timeout: Self.runTimeLimit, outputLimit: 128 * 1024)
+                if !combinedOut.isEmpty, !proc.stdout.isEmpty { combinedOut += "\n" }
+                combinedOut += proc.stdout
+                if !combinedErr.isEmpty, !proc.stderr.isEmpty { combinedErr += "\n" }
+                combinedErr += proc.stderr
+                totalDuration += proc.duration
+                if proc.status != 0 { finalStatus = proc.status }
+                if proc.timedOut { timedOut = true; break }
+                if proc.truncated { truncated = true; break }
+            }
+            let process = ProcessResult(status: finalStatus, stdout: combinedOut, stderr: combinedErr,
+                                        timedOut: timedOut, truncated: truncated, duration: totalDuration)
+            return RunOutcome(diagnostics: parsed.diagnostics, process: process, compileTime: compileTime,
+                              panic: TestOutput.panic(in: combinedErr))
+        } catch {
+            return RunOutcome(diagnostics: [Self.appError(t("Could not run cargo: ", "Não deu para rodar o cargo: ") + error.localizedDescription)],
                               process: nil, compileTime: clock.now - start, panic: nil)
         }
     }

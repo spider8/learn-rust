@@ -24,7 +24,7 @@ e resolvendo exercícios corrigidos por testes, com o rustc da sua máquina.
 
 - **20 capítulos**, de *Olá, compilador* até *Revisão cumulativa*, passando por ownership, empréstimos, slices, structs, enums, coleções, erros, módulos, genéricos e traits, lifetimes, closures e iteradores, smart pointers, mutabilidade interior, concorrência e escrita de testes. São 163 blocos de Rust, 156 deles executáveis no app, incluindo os que não compilam de propósito, e 20 desenhos da pilha e do heap.
 - **102 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve funções (ou asserções que detectam implementações com defeito) até os 305 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
-- **Rascunho:** um `main.rs` só seu com 20 exemplos prontos para abrir, suporte a `// rustc --test` na primeira linha para executar testes unitários direto no app e leitura calma dos erros do compilador.
+- **Rascunho:** laboratório Rust com vários arquivos, **19 experimentos interativos** (básicos e `stdin`, memória e alocação, comparação de implementações, múltiplos arquivos e Cargo), **16 exemplos dos capítulos**, aba **Entrada (`stdin`)**, perfis **Depuração/Release**, `// rustc --test` e suporte local ao **Cargo** (`cargo build`, `cargo test` e exportação).
 - **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502 e outros 22) trazem uma explicação curta no idioma escolhido, além da mensagem original e do `rustc --explain` completo.
 
 O app inteiro existe em português e em inglês: interface, capítulos, exercícios, testes e explicações. O menu **Idioma** troca na hora, e cada idioma guarda o próprio progresso. Na primeira abertura o app usa o primeiro idioma de preferência do macOS (qualquer variante de português abre em português; o resto, em inglês). Nada sai da sua máquina: o app chama o `rustc` local.
@@ -160,7 +160,7 @@ Num exercício **Preveja**, o programa é só leitura. Depois de responder, o ap
 
 ![Rascunho com o erro E0382](docs/screenshots/pt-BR/playground.png)
 
-O Rascunho compila `main.rs` em modo de depuração, como o `cargo run`: estouro de inteiro e índice fora do vetor viram `panic!`. Começar o arquivo com `// rustc --test` executa funções `#[test]` com `rustc --test`. Só a biblioteca padrão está disponível, a entrada chega vazia e o programa é interrompido depois de 5 segundos. O código fica salvo entre uma abertura e outra.
+O Rascunho executa projetos de um ou vários arquivos via `rustc` ou **Cargo**, em **Depuração** (onde estouro de inteiro e índice fora do vetor viram `panic!`) ou **Release** (com otimizações ativadas para comparar implementações). Use a barra de abas para criar módulos `.rs`, editar o `Cargo.toml` ou exportar uma pasta de projeto Cargo; use a aba **Entrada (`stdin`)** para enviar dados à entrada padrão; aperte **⌘↩** para executar e **⇧⌘↩** para rodar testes (`rustc --test` ou `cargo test`). O painel traz 19 experimentos interativos por categoria (stdin, tamanhos de tipos e realocações, comparação de implementações, múltiplos arquivos e Cargo) além dos 16 exemplos dos capítulos. A execução é interrompida depois de 5 segundos e o projeto fica salvo entre sessões.
 
 ## Como rodar
 
@@ -192,7 +192,7 @@ O progresso (código de cada exercício, dicas abertas, capítulos lidos e o Ras
 swift test
 ```
 
-Os 39 testes (alguns repetidos para cada exercício ou idioma), com o rustc instalado, conferem nos dois idiomas que:
+Os 46 testes (alguns repetidos para cada exercício ou idioma), com o rustc instalado, conferem nos dois idiomas que:
 
 - a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila, e o código de erro que o exercício cita é o que o rustc dá; nos **Refatore** ele usa a palavra proibida);
 - 94 respostas erradas plausíveis por idioma falham em pelo menos um teste ou são recusadas;
@@ -211,6 +211,7 @@ Sem o rustc, os testes que dependem dele são pulados.
 | Atalho | Ação |
 | --- | --- |
 | ⌘↩ | Testar o exercício (ou responder, num **Preveja**), ou executar o Rascunho |
+| ⇧⌘↩ | Rodar testes no Rascunho (`rustc --test` ou `cargo test`) |
 | ⌘[ e ⌘] | Exercício anterior e próximo |
 | ⌥⌘0 | Mostrar ou esconder o painel |
 | ⌘+, ⌘− e ⌘0 | Aumentar, diminuir e voltar o tamanho do texto |
@@ -220,7 +221,8 @@ Sem o rustc, os testes que dependem dele são pulados.
 ```
 Sources/RustCore/      núcleo sem interface: acha o rustc, compila, roda e lê a saída
   Toolchain.swift        onde está o rustc e com que ambiente chamá-lo
-  RustRunner.swift       testes de exercício e execução do Rascunho e dos exemplos
+  RustRunner.swift       testes de exercício e execução do Rascunho (rustc e Cargo) e dos exemplos
+  PlaygroundProject.swift projeto multiarquivo, exportação Cargo e 19 experimentos bilíngues
   Diagnostic.swift       os erros e avisos do --error-format=json
   ErrorGlossary.swift    explicações dos erros mais comuns, em português e em inglês
   Course.swift           capítulos e exercícios lidos de Resources/<idioma>/

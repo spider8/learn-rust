@@ -109,9 +109,11 @@ struct CodeBlock: View {
 struct RunOutput: View {
     let outcome: RunOutcome
     let fileName: String
+    var files: [String] = []
     /// Nos exemplos dos capítulos: num erro de compilação, só os erros, sem os avisos.
     var compact = false
     var onReveal: ((Int) -> Void)?
+    var onRevealFile: ((String, Int) -> Void)?
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
 
@@ -121,7 +123,7 @@ struct RunOutput: View {
                 status(process)
                 if !process.stdout.isEmpty { stream(process.stdout, color: Theme.text) }
                 if let panic = outcome.panic {
-                    PanicBox(panic: panic, fileName: fileName, onReveal: onReveal)
+                    PanicBox(panic: panic, fileName: fileName, files: files, onReveal: onReveal, onRevealFile: onRevealFile)
                 } else if !process.stderr.isEmpty {
                     stream(process.stderr, color: Theme.fail)
                 }
@@ -129,11 +131,11 @@ struct RunOutput: View {
                     Text(lang.t("The program printed nothing.", "O programa não imprimiu nada.")).font(.callout).foregroundStyle(Theme.secondary)
                 }
                 if !outcome.warnings.isEmpty {
-                    DiagnosticList(diagnostics: outcome.warnings, file: fileName, onReveal: onReveal)
+                    DiagnosticList(diagnostics: outcome.warnings, file: fileName, files: files, onReveal: onReveal, onRevealFile: onRevealFile)
                 }
             } else {
                 DiagnosticList(diagnostics: compact ? outcome.errors.ifEmpty(outcome.diagnostics) : outcome.diagnostics,
-                               file: fileName, onReveal: onReveal)
+                               file: fileName, files: files, onReveal: onReveal, onRevealFile: onRevealFile)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -188,7 +190,9 @@ struct PanicBox: View {
     @Environment(\.appLanguage) private var lang
     let panic: RunOutcome.Panic
     let fileName: String
+    var files: [String] = []
     var onReveal: ((Int) -> Void)?
+    var onRevealFile: ((String, Int) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -200,7 +204,15 @@ struct PanicBox: View {
                         .foregroundStyle(Theme.secondary)
                 }
                 Spacer(minLength: 0)
-                if let location = panic.location, location.file == fileName, let onReveal {
+                if let location = panic.location, let onRevealFile, !files.isEmpty,
+                   let matched = files.first(where: { Diagnostic.matches(location.file, file: $0) }) {
+                    let label = files.count > 1
+                        ? lang.t("Go to \(matched):\(location.line)", "Ir para \(matched):\(location.line)")
+                        : lang.t("Go to Line \(location.line)", "Ir para a linha \(location.line)")
+                    Button(label) { onRevealFile(matched, location.line) }
+                        .buttonStyle(.link)
+                        .font(.callout)
+                } else if let location = panic.location, Diagnostic.matches(location.file, file: fileName), let onReveal {
                     Button(lang.t("Go to Line \(location.line)", "Ir para a linha \(location.line)")) { onReveal(location.line) }
                         .buttonStyle(.link)
                         .font(.callout)

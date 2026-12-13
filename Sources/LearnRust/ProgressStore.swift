@@ -33,8 +33,10 @@ struct SavedState: Codable {
     var lastRoute: String?
     /// Os capítulos lidos até o fim.
     var chapters: Set<String> = []
-    /// O código do Rascunho.
+    /// O código do Rascunho (mantido por compatibilidade com versões anteriores).
     var playground: String?
+    /// Projeto completo do Rascunho (múltiplos arquivos, stdin, motor e perfil).
+    var playgroundWorkspace: PlaygroundWorkspace?
 
     init() {}
 
@@ -46,6 +48,7 @@ struct SavedState: Codable {
         lastRoute = try c.decodeIfPresent(String.self, forKey: .lastRoute)
         chapters = try c.decodeIfPresent(Set<String>.self, forKey: .chapters) ?? []
         playground = try c.decodeIfPresent(String.self, forKey: .playground)
+        playgroundWorkspace = try c.decodeIfPresent(PlaygroundWorkspace.self, forKey: .playgroundWorkspace)
     }
 }
 
@@ -113,6 +116,16 @@ final class ProgressStore {
         set {
             guard newValue != state.playground else { return }
             state.playground = newValue
+            scheduleSave()
+        }
+    }
+
+    var playgroundWorkspace: PlaygroundWorkspace? {
+        get { state.playgroundWorkspace }
+        set {
+            guard newValue != state.playgroundWorkspace else { return }
+            state.playgroundWorkspace = newValue
+            state.playground = newValue?.mainCode
             scheduleSave()
         }
     }

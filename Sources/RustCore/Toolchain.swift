@@ -6,8 +6,21 @@ import Foundation
 /// lugares em que o rustup e o Homebrew o põem.
 public struct Toolchain: Sendable, Equatable {
     public let rustc: URL
+    /// `cargo` na mesma pasta do `rustc`, quando disponível.
+    public let cargo: URL?
     /// "rustc 1.100.1 (20ddd0171 2026-11-25)"
     public let version: String
+
+    public init(rustc: URL, cargo: URL? = nil, version: String) {
+        self.rustc = rustc
+        self.cargo = cargo ?? Self.cargoBeside(rustc)
+        self.version = version
+    }
+
+    public static func cargoBeside(_ rustc: URL) -> URL? {
+        let candidate = rustc.deletingLastPathComponent().appendingPathComponent("cargo")
+        return FileManager.default.isExecutableFile(atPath: candidate.path) ? candidate : nil
+    }
 
     /// A edição usada em tudo o que o app compila.
     public static let edition = "2024"

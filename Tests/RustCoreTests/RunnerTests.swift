@@ -220,3 +220,141 @@ import Testing
         #expect(k["r#\"a \"b\"\"#"] == .string)
     }
 }
+
+@Suite(.serialized) struct PlaygroundSuite {
+    var runner: RustRunner? { toolchain.map { RustRunner(toolchain: $0, language: .pt) } }
+
+    @Test func sanitizesModuleNamesAndDetectsDependencies() {
+        #expect(PlaygroundWorkspace.sanitizeModuleFileName("stats") == "stats.rs")
+        #expect(PlaygroundWorkspace.sanitizeModuleFileName("My_Mod.rs") == "my_mod.rs")
+        #expect(PlaygroundWorkspace.sanitizeModuleFileName("main.rs") == nil)
+        #expect(PlaygroundWorkspace.sanitizeModuleFileName("../escape.rs") == nil)
+        #expect(PlaygroundWorkspace.sanitizeModuleFileName("123bad") == nil)
+        #expect(PlaygroundWorkspace.sanitizeModuleFileName("") == nil)
+
+        var ws = PlaygroundWorkspace.single("fn main() {}", engine: .cargo)
+        #expect(!ws.hasExternalDependencies)
+        ws.files[1].content += "serde = \"1\"\n"
+        #expect(ws.hasExternalDependencies)
+    }
+
+    @Test func writesValidCargoProjectToDisk() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LearnRustExport-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let ws = PlaygroundWorkspace(
+            files: [
+                PlaygroundFile(name: "main.rs", content: "fn main() {}\n"),
+                PlaygroundFile(name: "util.rs", content: "pub fn n() -> i32 { 1 }\n"),
+                PlaygroundFile(name: "Cargo.toml", content: PlaygroundWorkspace.defaultCargoToml),
+            ],
+            engine: .cargo
+        )
+        try ws.writeCargoProject(to: dir)
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("Cargo.toml").path))
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("src/main.rs").path))
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("src/util.rs").path))
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func feedsStdinWithoutHangingOrSigpipe() async throws {
+        let code = """
+        use std::io::{self, BufRead};
+        fn main() {
+            let sum: i64 = io::stdin().lock().lines().map_while(Result::ok)
+                .filter_map(|l| l.trim().parse::<i64>().ok())
+                .sum();
+            println!("{sum}");
+        }
+        """
+        let outcome = await runner!.run(code, stdin: "10\n20\n12\n")
+        #expect(outcome.compiled)
+        #expect(outcome.process?.stdout == "42\n")
+
+        // Programa que sai sem ler a entrada padrão não deve causar SIGPIPE nem travar.
+        let fastExit = await runner!.run("fn main() { println!(\"ok\"); }", stdin: String(repeating: "abc\n", count: 5000))
+        #expect(fastExit.compiled)
+        #expect(fastExit.process?.stdout == "ok\n")
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func runsMultiFileAndReportsModuleErrors() async throws {
+        let ws = PlaygroundWorkspace(files: [
+            PlaygroundFile(name: "main.rs", content: "mod calc;\nfn main() { println!(\"{}\", calc::dobro(21)); }\n"),
+            PlaygroundFile(name: "calc.rs", content: "pub fn dobro(x: i32) -> i32 { x * 2 }\n"),
+        ])
+        let ok = await runner!.runProject(ws)
+        #expect(ok.compiled)
+        #expect(ok.process?.stdout == "42\n")
+
+        let broken = PlaygroundWorkspace(files: [
+            PlaygroundFile(name: "main.rs", content: "mod calc;\nfn main() { let _ = calc::dobro(1); }\n"),
+            PlaygroundFile(name: "calc.rs", content: "pub fn dobro(x: i32) -> i32 {\n    let y: &str = x;\n    y.len() as i32\n}\n"),
+        ])
+        let err = await runner!.runProject(broken)
+        #expect(!err.compiled)
+        #expect(err.errors.first?.line(in: "calc.rs") == 2)
+    }
+
+    @Test(.enabled(if: toolchain?.cargo != nil)) func runsAndTestsCargoProject() async throws {
+        let ws = PlaygroundWorkspace(
+            files: [
+                PlaygroundFile(name: "main.rs", content: """
+                use std::io::{self, Read};
+                fn main() {
+                    let mut s = String::new();
+                    let _ = io::stdin().read_to_string(&mut s);
+                    println!("{}", playground::dobro(s.trim().parse().unwrap_or(0)));
+                }
+                """),
+                PlaygroundFile(name: "lib.rs", content: """
+                pub fn dobro(n: i32) -> i32 { n * 2 }
+                #[cfg(test)]
+                mod tests {
+                    use super::*;
+                    #[test]
+                    fn funciona() { assert_eq!(dobro(21), 42); }
+                }
+                """),
+                PlaygroundFile(name: "Cargo.toml", content: PlaygroundWorkspace.defaultCargoToml),
+            ],
+            stdin: "21\n",
+            engine: .cargo
+        )
+        let runOutcome = await runner!.runProject(ws, test: false)
+        #expect(runOutcome.compiled)
+        #expect(runOutcome.process?.stdout == "42\n")
+
+        let testOutcome = await runner!.runProject(ws, test: true)
+        #expect(testOutcome.compiled)
+        #expect(testOutcome.process?.status == 0)
+        #expect(testOutcome.process?.stdout.contains("test tests::funciona ... ok") == true)
+
+        var bad = ws
+        bad.files[1].content = "pub fn dobro(n: i32) -> i32 {\n    let s: i32 = \"err\";\n    n + s\n}\n"
+        let errOutcome = await runner!.runProject(bad, test: false)
+        #expect(!errOutcome.compiled)
+        #expect(errOutcome.errors.first?.line(in: "lib.rs") == 2)
+    }
+
+    @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
+    func everyExperimentRunsCleanly(_ language: AppLanguage) async throws {
+        let runner = RustRunner(toolchain: toolchain!, language: language)
+        let experiments = PlaygroundExperiment.library(language)
+        #expect(experiments.count >= 16)
+        for exp in experiments {
+            if exp.workspace.engine == .cargo, toolchain?.cargo == nil { continue }
+            let outcome = await runner.runProject(exp.workspace, test: false)
+            #expect(outcome.compiled, "\(language.rawValue)/\(exp.id) não compilou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
+            #expect(outcome.warnings.isEmpty, "\(language.rawValue)/\(exp.id) teve avisos: \(outcome.warnings.map(\.message))")
+            let process = try #require(outcome.process, "\(language.rawValue)/\(exp.id) sem processo")
+            if exp.expectPanic {
+                #expect(outcome.panic != nil, "\(language.rawValue)/\(exp.id) devia entrar em pânico")
+            } else {
+                #expect(process.status == 0 && !process.timedOut, "\(language.rawValue)/\(exp.id) terminou com \(process.status): \(process.stderr)")
+                #expect(!process.stdout.isEmpty, "\(language.rawValue)/\(exp.id) não imprimiu nada")
+            }
+            if exp.workspace.engine == .cargo {
+                let tested = await runner.runProject(exp.workspace, test: true)
+                #expect(tested.compiled && tested.process?.status == 0, "\(language.rawValue)/\(exp.id) falhou em cargo test")
+            }
+        }
+    }
+}

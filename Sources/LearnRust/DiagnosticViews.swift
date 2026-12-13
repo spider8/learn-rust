@@ -7,7 +7,9 @@ struct DiagnosticCard: View {
     let diagnostic: Diagnostic
     /// O arquivo do aluno: só as linhas dele levam ao editor.
     var file: String?
+    var files: [String] = []
     var onReveal: ((Int) -> Void)?
+    var onRevealFile: ((String, Int) -> Void)?
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
     @State private var showingExplanation = false
@@ -37,8 +39,8 @@ struct DiagnosticCard: View {
                 RenderedText(text: diagnostic.rendered)
             }
             HStack(spacing: 14) {
-                if let file, let line = diagnostic.line(in: file), let onReveal {
-                    Button(lang.t("Go to Line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
+                if let target = revealTarget {
+                    Button(target.label) { target.action() }
                 }
                 if diagnostic.explanation != nil, let code = diagnostic.code {
                     Button("rustc --explain \(code)") { showingExplanation = true }
@@ -69,6 +71,21 @@ struct DiagnosticCard: View {
 
     private var color: Color { diagnostic.level == .error ? Theme.fail : Theme.warn }
     private var symbol: String { diagnostic.level == .error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill" }
+
+    private var revealTarget: (label: String, action: () -> Void)? {
+        if let onRevealFile, !files.isEmpty,
+           let matched = files.first(where: { diagnostic.line(in: $0) != nil }),
+           let line = diagnostic.line(in: matched) {
+            let label = files.count > 1
+                ? lang.t("Go to \(matched):\(line)", "Ir para \(matched):\(line)")
+                : lang.t("Go to Line \(line)", "Ir para a linha \(line)")
+            return (label, { onRevealFile(matched, line) })
+        }
+        if let file, let line = diagnostic.line(in: file), let onReveal {
+            return (lang.t("Go to Line \(line)", "Ir para a linha \(line)"), { onReveal(line) })
+        }
+        return nil
+    }
 }
 
 /// O texto do compilador como o terminal mostra: monoespaçado, rolando de lado se preciso.
@@ -136,12 +153,14 @@ private struct ExplanationSheet: View {
 struct DiagnosticList: View {
     let diagnostics: [Diagnostic]
     var file: String?
+    var files: [String] = []
     var onReveal: ((Int) -> Void)?
+    var onRevealFile: ((String, Int) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(sorted) { diagnostic in
-                DiagnosticCard(diagnostic: diagnostic, file: file, onReveal: onReveal)
+                DiagnosticCard(diagnostic: diagnostic, file: file, files: files, onReveal: onReveal, onRevealFile: onRevealFile)
             }
         }
     }
