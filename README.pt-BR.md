@@ -147,7 +147,9 @@ heap
 
 Aprenda Rust é um dos nove cursos do [Learn Things](https://github.com/spider8/learn-things/blob/main/README.pt-BR.md), um app nativo para macOS. Os cursos dividem a mesma janela e, com ela, o histórico de estudo, a busca em todos os cursos, os marcadores, as anotações e uma revisão diária dos exercícios e perguntas de SQL, Parsers, Rust, Go e Shell. O curso e o código dele moram naquele repositório.
 
-Requisitos: macOS 26 ou mais novo, em Apple silicon, e Swift 6.2 (Xcode 26 ou as ferramentas de linha de comando equivalentes). Este curso precisa também do `rustc` e do `cargo`, instalados pelo [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`.
+**Baixe** o app na [release mais recente](https://github.com/spider8/learn-things/releases/latest): macOS 26 ou mais novo, em Apple silicon. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS se recusa a abri-lo: abra **Ajustes do Sistema › Privacidade e Segurança** e clique em **Abrir Mesmo Assim**. As notas da release têm o passo a passo. Este curso precisa também do `rustc` e do `cargo`, instalados pelo [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`.
+
+**Ou compile** com Swift 6.2 (Xcode 26 ou as ferramentas de linha de comando equivalentes):
 
 ```bash
 git clone https://github.com/spider8/learn-things.git
