@@ -1,265 +1,140 @@
-<p align="center"><img src="docs/icon.png" width="160" alt="Ícone do Learn Rust"></p>
+<!-- Gerado a partir de https://github.com/spider8/learn-things/tree/main/docs/courses/rust. Edite lá; este arquivo é sobrescrito. -->
 
-<h1 align="center">Learn Rust</h1>
+<h1 align="center">Aprenda Rust</h1>
 
 <p align="center"><em>Rust com o compilador ao lado</em></p>
 
 <p align="center"><a href="README.md">English</a> · <strong>Português</strong></p>
 
 <p align="center">
-Um app nativo para macOS para aprender Rust lendo capítulos curtos, rodando cada exemplo<br>
-e resolvendo exercícios corrigidos por testes, com o rustc da sua máquina.
+Capítulos curtos em que cada exemplo roda no rustc do seu Mac, e 121 exercícios corrigidos por testes:<br>
+consertar um arquivo que não compila, escrever o que falta, apostar no que o compilador vai dizer ou reescrever um código que funciona sem uma palavra proibida.<br>
+De ownership e empréstimos a traits, lifetimes, threads, async e unsafe, com um rascunho com Cargo ao lado.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26+">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
-  <img src="https://img.shields.io/badge/SwiftUI-Liquid%20Glass-0A84FF" alt="SwiftUI">
   <img src="https://img.shields.io/badge/Rust-edi%C3%A7%C3%A3o%202024-B7410E?logo=rust&logoColor=white" alt="Rust, edição 2024">
+  <img src="https://img.shields.io/badge/Cargo-rustfmt%20%C2%B7%20Clippy-B7410E?logo=rust&logoColor=white" alt="Cargo, rustfmt e Clippy">
+  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26+">
+  <img src="https://img.shields.io/badge/SwiftUI-Liquid%20Glass-0A84FF?logo=swift&logoColor=white" alt="SwiftUI, Liquid Glass">
 </p>
 
-![Boas-vindas](docs/screenshots/pt-BR/welcome.png)
+Parte do [Learn Things](https://github.com/spider8/learn-things/blob/main/README.pt-BR.md), nove cursos práticos de programação num app de macOS.
+
+![O exercício Tentar sem pânico: o arquivo Rust no editor, os três testes ainda sem rodar, e o enunciado e as dicas no painel](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/pt-BR/rust.png)
 
 ## O que tem dentro
 
-- **25 capítulos**, de *Olá, compilador* até *Macros e Unsafe Rust*, cobrindo ownership, empréstimos, slices, structs, enums, coleções, erros, módulos, genéricos e traits, lifetimes, closures e iteradores, smart pointers, mutabilidade interior, concorrência, escrita de testes, revisão cumulativa, 5 projetos práticos, arquivos e JSON (`serde`), Clippy e Rustfmt, trait objects, `async`/`await` e Tokio, macros e Rust `unsafe`. São 179 blocos de Rust, 170 deles executáveis no app, incluindo os que não compilam de propósito, e 24 desenhos da pilha e do heap.
-- **121 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve funções (ou asserções que detectam implementações com defeito) até os 346 testes passarem; **Preveja**, em que você lê um programa e aposta no que o rustc vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `clone` ou `len`.
-- **Rascunho:** laboratório Rust com vários arquivos, **24 experimentos interativos e projetos Cargo completos** (básicos e `stdin`, memória e alocação, comparação de implementações, múltiplos arquivos e Cargo, e 5 projetos práticos), **21 exemplos dos capítulos**, aba **Entrada (`stdin`)**, perfis **Depuração/Release**, `// rustc --test` e suporte local a **Cargo**, **rustfmt** e **Clippy**.
-- **Erros explicados:** os códigos mais comuns (E0382, E0384, E0308, E0502, E0038, E0133 e outros 22) trazem uma explicação curta no idioma escolhido, além da mensagem original e do `rustc --explain` completo.
+- **25 capítulos**, de *Olá, compilador* a *Macros e Unsafe Rust*: variáveis, tipos e expressões, ownership, empréstimos, slices, structs, enums e `match`, `Vec`, `String` e `HashMap`, erros com `Result`, módulos, genéricos e traits, lifetimes, closures e iteradores, `Box`, `Rc` e `Weak`, mutabilidade interior, threads, escrita de testes, uma revisão cumulativa, projetos práticos, arquivos e JSON, trait objects, `async`/`await` e Tokio, macros e `unsafe`.
+- **179 blocos de Rust** nos capítulos. 132 têm **Executar**, 38 não compilam de propósito e têm **Compilar**, e 9 são só para ler. 24 desenhos da pilha e do heap, em 15 capítulos.
+- **121 exercícios** de quatro tipos: 23 **Faça compilar**, 56 **Implemente**, 29 **Preveja** e 13 **Refatore**. Os 92 corrigidos por testes somam 353 testes.
+- **Rascunho:** um projeto de um ou mais arquivos, rodado com o rustc ou com o Cargo, em Depuração ou Release, com entrada padrão, rustfmt e Clippy. Ele abre qualquer exemplo dos capítulos e vem com 24 experimentos, 7 deles projetos Cargo.
+- **28 erros do compilador explicados** em português, do E0004 ao E0716, ao lado da mensagem do próprio rustc e do texto do `rustc --explain`.
 
-O app inteiro existe em português e em inglês: interface, capítulos, exercícios, testes e explicações. O menu **Idioma** troca na hora, e cada idioma guarda o próprio progresso. Na primeira abertura o app usa o primeiro idioma de preferência do macOS (qualquer variante de português abre em português; o resto, em inglês). Nada sai da sua máquina: o app chama o `rustc` local.
+O curso procura o `rustc` em `$CARGO_HOME/bin`, `~/.cargo/bin`, `/opt/homebrew/bin` e `/usr/local/bin`, e compila na edição 2024. Sem ele, os capítulos continuam legíveis, e a Visão geral mostra o comando do rustup, **Copiar o comando**, **Instalador oficial** e **Procurar de novo**. Exercícios e exemplos rodam sem internet; um projeto Cargo no Rascunho só precisa de conexão para baixar as dependências, como o Serde.
 
 ## Capítulos
 
-Cada capítulo é uma leitura em serifa, numa coluna estreita. Os blocos de Rust têm **Executar**: o rustc compila e roda o exemplo e a saída aparece embaixo, com o tempo de compilação e de execução. Os exemplos que não compilam de propósito têm **Compilar** e mostram o erro, que é o assunto do parágrafo. Qualquer exemplo pode ser aberto no Rascunho.
+Cada capítulo é uma leitura numa coluna estreita, com os exercícios do capítulo listados no fim. **Executar** compila o bloco com o rustc e mostra embaixo o que ele imprimiu, com o tempo de compilação e o de execução. **Compilar** mostra o erro que o bloco foi escrito para dar, que é o assunto do parágrafo em volta. Os blocos que entram em pânico ou dão aviso de propósito dizem isso antes de rodar. Um bloco sem `fn main` roda como o corpo de uma, e os números de linha dos erros são os do próprio bloco. O botão à direita de cada bloco copia o exemplo para o Rascunho, para mexer à vontade.
 
-Nos capítulos de ownership, empréstimos, slices, coleções, lifetimes e smart pointers, desenhos mostram a pilha e o heap a cada passo: os quadros de cada função, os ponteiros como setas, a variável que perdeu a posse riscada e o bloco já devolvido. Um ponteiro para memória liberada aparece tracejado em vermelho, que é o que o compilador impede.
+Em 15 capítulos, de *Ownership* a *Macros e Unsafe Rust*, desenhos mostram a pilha e o heap a cada passo, o antes e o depois lado a lado: o quadro de cada função, os ponteiros como setas, `len` e `cap`, a variável que perdeu a posse riscada como *movido*, e o bloco já devolvido marcado como *liberado*, com borda vermelha tracejada.
 
-![Desenho da pilha e do heap: depois do push, a referência antiga aponta para memória liberada](docs/screenshots/pt-BR/memory.png)
-
-![Capítulo Variáveis e mutabilidade, com um exemplo rodado e outro com erro](docs/screenshots/pt-BR/chapter.png)
+![A seção Vec do capítulo Vec, String e HashMap: um exemplo com Executar e um desenho da pilha e do heap com len e cap antes e depois do quarto push](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/pt-BR/courses/rust/memory.png)
 
 ## Exercícios
 
-Cada exercício é um arquivo `.rs`. **⌘↩** compila o arquivo com os testes e roda cada teste num processo próprio, com prazo de 3 segundos. Quando o arquivo não compila, os testes nem rodam e o painel mostra os erros do compilador em ordem, cada um com um link para a linha. Quando um teste falha, o app mostra o valor esperado, o obtido, o pânico com a linha do seu arquivo e o que o seu código imprimiu.
+Cada exercício é um arquivo `.rs`, com o enunciado, as dicas e um link para o capítulo no painel. **Testar** (⌘↩) faz o rustc compilar o seu arquivo junto com o módulo de testes do exercício, acrescentado embaixo do seu código para que os números de linha de cada erro batam com os do editor. Depois, cada teste roda num processo próprio, com prazo de 3 segundos, e um laço sem fim derruba só o teste em que está. Quando o arquivo não compila, nenhum teste roda e o painel lista os erros do rustc em ordem, cada um com um link para a linha. Quando um teste falha, o painel mostra o valor esperado, o que o seu código devolveu, o pânico com a linha do seu arquivo e o que o seu `println!` imprimiu.
 
-![Exercício Tempo de forno, com um teste que estoura a subtração](docs/screenshots/pt-BR/exercise.png)
+![O exercício Tempo de forno rodado com o código inicial: o teste da torta que passou do tempo entra em pânico porque a subtração em u32 estoura](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/pt-BR/courses/rust/failing-test.png)
 
-As dicas abrem uma de cada vez. A solução fica a um clique, com confirmação, e pode ser carregada no editor ou só comparada com a sua.
+As dicas abrem uma de cada vez. **Ver a solução** pede confirmação na primeira vez e depois mostra a solução de referência, que dá para **Carregar no editor** ou **Comparar** com o seu código. **Restaurar o código inicial** devolve o arquivo ao começo. Num Mac com Apple Intelligence, **Explicar**, ao lado de um erro do compilador ou de um teste que falhou, pede ao modelo do próprio Mac que explique o que deu errado, sem mostrar a solução a ele.
 
-| Capítulo | Exercício | Tipo | O que pratica |
-| --- | --- | --- | --- |
-| 1 | Olá, compilador | Faça compilar | ler o erro e seguir o `help` |
-| 1 | Ficha de cadastro | Implemente | `format!`, casas decimais e alinhamento |
-| 1 | Cabe na coluna? | Preveja | largura mínima em format! |
-| 2 | Mutável por escolha | Faça compilar | `let mut` e o E0384 |
-| 2 | Texto que vira número | Faça compilar | sombreamento |
-| 2 | Pontos por acerto | Faça compilar | `const` com tipo explícito |
-| 2 | Dois nomes iguais | Preveja | sombreamento e escopo |
-| 3 | Um ponto e vírgula a mais | Faça compilar | expressões e o E0308 |
-| 3 | Tempo de forno | Implemente | constantes e `saturating_sub` |
-| 3 | Porcentagem arredondada | Implemente | `as`, divisão inteira e arredondamento |
-| 3 | Controle de volume | Implemente | `u8`, saturação e estouro |
-| 3 | Divisão com resto | Implemente | tuplas como retorno |
-| 3 | Quando converter? | Preveja | divisão inteira antes do cast |
-| 3 | Área sem reatribuir | Refatore | expressão de retorno |
-| 4 | Número como condição | Preveja | o `if` só aceita `bool` |
-| 4 | O valor do loop | Preveja | `break` com valor |
-| 4 | Sequência de Collatz | Implemente | `while` e `if` como expressão |
-| 4 | Fibonacci com laço | Implemente | `for` com intervalo, sem recursão exponencial |
-| 4 | As duas pontas | Refatore | intervalo inclusivo |
-| 4 | Revisão · Tarifa por faixa | Implemente | função, condição e tupla |
-| 5 | Cópia ou move | Preveja | tipos `Copy` e o `String` |
-| 5 | Tuplas que copiam e que movem | Preveja | `Copy` em tuplas |
-| 5 | A posse de volta | Faça compilar | move para a função e de volta, E0382 |
-| 5 | Medir e devolver | Implemente | devolver a posse numa tupla |
-| 5 | Um array grande | Preveja | Copy em arrays |
-| 6 | Emprestar para ler e para alterar | Faça compilar | `&` e `&mut` como parâmetros |
-| 6 | O empréstimo já acabou? | Preveja | o empréstimo dura até o último uso |
-| 6 | Olhar e mexer ao mesmo tempo | Faça compilar | E0502 |
-| 6 | Dois escritores | Faça compilar | E0499 |
-| 6 | Emprestar em vez de copiar | Refatore | trocar `clone` por referências |
-| 7 | Primeira e última palavra | Implemente | devolver uma `&str` de dentro do texto |
-| 7 | Corte no acento | Preveja | intervalos contam bytes, não letras |
-| 7 | O meio da lista | Implemente | slices de arrays e listas curtas |
-| 7 | Aceitar os dois | Faça compilar | `&str` em vez de `&String` nos parâmetros |
-| 7 | O tamanho do café | Preveja | bytes e caracteres |
-| 7 | Recorte sem alocar | Refatore | slice de texto |
-| 8 | Retângulos | Implemente | `impl`, `&self`, funções associadas e `Self` |
-| 8 | Imprimir e comparar | Faça compilar | `#[derive(Debug, PartialEq)]` |
-| 8 | O resto de outro | Preveja | `..outra` move os campos que não são `Copy` |
-| 8 | Conta em centavos | Implemente | `&mut self` e formatação com `{:02}` |
-| 9 | Semáforo | Implemente | `enum` simples e `match` |
-| 9 | Faixas que se cruzam | Preveja | o primeiro braço que serve |
-| 9 | Área de cada forma | Implemente | variantes com dados e padrões |
-| 9 | A variante nova | Faça compilar | E0004: `match` precisa cobrir tudo |
-| 9 | Divisão que pode faltar | Implemente | `Option` no lugar de null |
-| 9 | Pontos opcionais | Refatore | padrões de Option |
-| 10 | Quarto da fila | Preveja | `get` devolve `Option`, o índice entra em pânico |
-| 10 | Média e mediana | Implemente | `Vec`, ordenação e `Option<f64>` |
-| 10 | Contar palavras | Implemente | `HashMap` e `entry` |
-| 10 | Ao contrário | Implemente | `chars()` e letras de vários bytes |
-| 10 | Sem contar posições | Refatore | `for` sobre `&v` e `&mut v` |
-| 10 | Limpar a fila | Refatore | Vec::retain |
-| 11 | Para no primeiro erro | Preveja | o `?` sai da função |
-| 11 | Ler uma porta | Implemente | `Result` com um enum de erro |
-| 11 | ? sem Result | Faça compilar | E0277: o `?` precisa de um `Result` para devolver |
-| 11 | Somar linha a linha | Implemente | o operador `?` |
-| 11 | O padrão também roda? | Preveja | avaliação de unwrap_or |
-| 11 | O caminho curto | Refatore | propagação com ? |
-| 11 | Revisão · Linha de pedido | Implemente | slice, tupla e Result |
-| 12 | Quem é quem | Preveja | `self`, `super` e `crate` |
-| 12 | Placar fechado | Faça compilar | E0624: métodos privados |
-| 12 | Termômetro | Implemente | campo privado que garante uma regra |
-| 13 | Maior e menor de qualquer coisa | Implemente | funções genéricas com `PartialOrd` |
-| 13 | Padrão ou próprio | Preveja | o método da implementação vence o padrão |
-| 13 | Bichos que se apresentam | Implemente | implementar uma trait e trocar o método padrão |
-| 13 | Ponto na tela | Faça compilar | implementar `Display` |
-| 13 | Converter o erro | Faça compilar | E0277: o `?` converte o erro com `From` |
-| 13 | Ampliar sem cast | Refatore | From e conversão sem perda |
-| 14 | A mais longa | Faça compilar | E0106: dizer de onde vem a referência |
-| 14 | Escopo curto | Preveja | o resultado vale o tempo do mais curto |
-| 14 | Ligado demais | Faça compilar | E0597: ligar só o parâmetro de onde a saída vem |
-| 14 | Palavras de uma frase | Implemente | struct com lifetime |
-| 15 | Closure que altera | Faça compilar | E0596: chamar uma closure `FnMut` |
-| 15 | Quando o map roda | Preveja | iteradores são preguiçosos |
-| 15 | Notas da turma | Implemente | `filter`, `map`, `count`, `sum` e `collect` |
-| 15 | Contagem regressiva | Implemente | implementar `Iterator` |
-| 15 | Sem laços | Refatore | `map`, `filter`, `collect` e `all` no lugar do `for` |
-| 15 | Pare no primeiro | Refatore | busca preguiçosa |
-| 15 | Revisão · Pódio | Implemente | lifetimes, tuplas e iteradores |
-| 16 | Pasta dentro de pasta | Faça compilar | E0072: tipo recursivo precisa de `Box` |
-| 16 | Lista encadeada | Implemente | `Box` num tipo recursivo |
-| 16 | Quantos donos | Preveja | `Rc` conta os donos |
-| 16 | Um dono temporário | Preveja | Weak e upgrade |
-| 16 | Atalhos válidos | Implemente | Weak::upgrade e filter_map |
-| 17 | O leitor ainda está aqui | Preveja | RefCell e duração da guarda |
-| 17 | Liberar a guarda | Refatore | escopo de RefMut |
-| 17 | Virada de turno | Implemente | Cell::replace |
-| 17 | Tentar sem pânico | Implemente | try_borrow_mut |
-| 18 | Levar para a thread | Faça compilar | E0373: `move` na closure da thread |
-| 18 | Dividir o trabalho | Implemente | `spawn`, `JoinHandle`, `join` e `Arc<Mutex<T>>` |
-| 18 | O último remetente | Preveja | mensagens pendentes em mpsc |
-| 18 | A última mensagem | Implemente | encerramento de um canal |
-| 18 | Dobro em outra thread | Implemente | spawn, move e JoinHandle |
-| 19 | O caso que escapa | Preveja | limites e assert_eq! |
-| 19 | Testar a capacidade | Implemente | assert! e casos de limite |
-| 19 | Testar os limites | Implemente | assert_eq! em fronteiras |
-| 19 | Retorno e estado | Implemente | efeito colateral em &mut Vec |
-| 19 | Distinguir os erros | Implemente | asserções sobre Result |
-| 20 | Ler uma leitura | Implemente | slices, enum de erro e Result |
-| 20 | Totais por estação | Implemente | BTreeMap, i64 e ordenação |
-| 20 | Filtrar e destacar | Implemente | lifetimes, iteradores e Option |
-| 20 | Relatório completo | Implemente | revisão cumulativa do curso |
-| 21 | Projeto · Calculadora | Implemente | parser recursivo, precedência e Result |
-| 21 | Projeto · Sistema bancário | Implemente | invariantes, centavos em i64 e transferências atômicas |
-| 21 | Projeto · Analisador de texto | Implemente | Unicode, HashMap e ordenação determinística |
-| 21 | Projeto · Gerenciador de tarefas | Implemente | CRUD em memória e serialização textual |
-| 21 | Projeto · Processador paralelo | Implemente | threads em lote, JoinHandle e agregação ordenada |
-| 22 | Juntar um caminho absoluto | Preveja | Path::join com raiz |
-| 22 | Salvar e ler configuração | Implemente | std::fs, Path e BTreeMap |
-| 22 | Serializar para JSON | Implemente | escape de strings e formato JSON |
-| 22 | No estilo do Clippy | Refatore | is_empty e sem clone desnecessário |
-| 23 | O peso do dyn | Preveja | ponteiro gordo de Box<dyn Trait> |
-| 23 | Tornar compatível com dyn | Faça compilar | compatibilidade com dyn e E0038 |
-| 23 | Fila heterogênea de regras | Implemente | Vec<Box<dyn Trait>> e polimorfismo |
-| 24 | Um futuro que ninguém esperou | Preveja | execução preguiçosa de async fn |
-| 24 | Implementar um Future | Implemente | Future, Pin e Poll |
-| 24 | Juntar dois futuros | Implemente | combinador join em Future |
-| 25 | A macro muda minha variável? | Preveja | higiene em macro_rules! |
-| 25 | Macro para HashMap | Implemente | macro_rules! com repetições |
-| 25 | Ler através de um ponteiro cru | Faça compilar | ponteiros crus e E0133 |
-| 25 | Troca segura sobre unsafe | Implemente | invariantes de segurança e ptr::swap |
+| # | Capítulo | Faça compilar | Implemente | Preveja | Refatore | Desenhos |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Olá, compilador | 1 | 1 | 1 | 0 | 0 |
+| 2 | Variáveis e mutabilidade | 3 | 0 | 1 | 0 | 0 |
+| 3 | Tipos, funções e expressões | 1 | 4 | 1 | 1 | 0 |
+| 4 | Controle de fluxo | 0 | 3 | 2 | 1 | 0 |
+| 5 | Ownership | 1 | 1 | 3 | 0 | 4 |
+| 6 | Referências e empréstimos | 3 | 0 | 1 | 1 | 2 |
+| 7 | Slices | 1 | 2 | 2 | 1 | 1 |
+| 8 | Structs e métodos | 1 | 2 | 1 | 0 | 1 |
+| 9 | Enums e match | 1 | 3 | 1 | 1 | 0 |
+| 10 | Vec, String e HashMap | 0 | 3 | 1 | 2 | 1 |
+| 11 | Erros com Result | 1 | 3 | 2 | 1 | 0 |
+| 12 | Módulos e visibilidade | 1 | 1 | 1 | 0 | 0 |
+| 13 | Genéricos e traits | 2 | 2 | 1 | 1 | 0 |
+| 14 | Lifetimes | 2 | 1 | 1 | 0 | 1 |
+| 15 | Closures e iteradores | 1 | 3 | 1 | 2 | 0 |
+| 16 | Box, Rc e Weak | 1 | 2 | 2 | 0 | 3 |
+| 17 | Mutabilidade interior | 0 | 2 | 1 | 1 | 2 |
+| 18 | Threads e comunicação | 1 | 3 | 1 | 0 | 3 |
+| 19 | Escrevendo testes | 0 | 4 | 1 | 0 | 1 |
+| 20 | Revisão cumulativa | 0 | 4 | 0 | 0 | 1 |
+| 21 | Projetos práticos | 0 | 5 | 0 | 0 | 0 |
+| 22 | Arquivos, JSON e ferramentas | 0 | 2 | 1 | 1 | 1 |
+| 23 | Trait objects | 1 | 1 | 1 | 0 | 1 |
+| 24 | Async/await e Tokio | 0 | 2 | 1 | 0 | 1 |
+| 25 | Macros e Unsafe Rust | 1 | 2 | 1 | 0 | 1 |
 
-Num exercício **Preveja**, o programa é só leitura. Depois de responder, o app mostra se acertou, explica por quê e compila o programa de verdade, com a saída ou o erro do rustc ao lado da explicação. Num **Refatore**, as palavras proibidas (fora de comentários e textos entre aspas) recusam a resposta antes de compilar, com a linha de cada uma.
+Em *Escrevendo testes* os papéis se invertem: você escreve as asserções, e elas precisam passar na função certa e falhar em cada versão quebrada dela. *Projetos práticos* tem cinco exercícios maiores: uma calculadora com precedência de operadores, um banco com centavos inteiros e transferências atômicas, um analisador de texto, um gerenciador de tarefas que grava em texto e lê de volta, e um processador que divide o trabalho entre threads.
 
-![Exercício de previsão respondido errado, com a explicação e o erro E0382](docs/screenshots/pt-BR/predict.png)
+### Faça compilar
+
+O arquivo começa quebrado, e a mensagem do compilador é o ponto de partida. Cada erro traz o texto do rustc como sairia no Terminal e um link para a linha. Quando o código é um dos 28 que o curso explica, uma explicação curta em português aparece logo abaixo, e o link **rustc --explain** abre o texto longo do compilador, em inglês.
+
+![O exercício Olhar e mexer ao mesmo tempo com o código inicial: o erro E0502, uma referência para dentro da lista ainda está viva quando o push a altera, com a explicação embaixo](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/pt-BR/courses/rust/make-it-compile.png)
+
+### Preveja
+
+O programa é só para ler. Você escolhe uma das respostas (compila e imprime isto, não compila com aquele erro, entra em pânico) e usa **Responder** (⌘↩). O app marca a sua resposta e a certa, explica por quê e compila o programa de verdade: em **O que o rustc fez** aparece a saída, o pânico ou o erro, do jeito que o rustc deu. As previsões também voltam na revisão do dia do Learn Things, respondidas na própria página da revisão com as teclas de 1 a 4.
+
+![A previsão Tuplas que copiam e que movem, respondida errado: a resposta certa é o E0382, e o erro do rustc fica ao lado da explicação](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/pt-BR/courses/rust/predict.png)
+
+### Refatore
+
+O código já funciona e os testes já passam; o exercício proíbe uma palavra, como `clone`, `collect`, `for` ou `len`. O painel lista as palavras proibidas com o motivo de cada uma, e um arquivo que ainda usa alguma é recusado antes de compilar, com a linha de cada uso. Comentários e textos entre aspas não contam.
+
+![O exercício Emprestar em vez de copiar com o código inicial, recusado: três linhas ainda chamam clone](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/pt-BR/courses/rust/refactor.png)
 
 ## Rascunho
 
-![Rascunho com o erro E0382](docs/screenshots/pt-BR/playground.png)
+O Rascunho é um projeto Rust só seu, guardado entre uma abertura e outra. Um menu no cabeçalho escolhe o motor, rustc ou Cargo, e o perfil: Depuração, em que estouro de inteiro vira pânico, ou Release, com otimizações, para comparar tempos. A barra de abas cria módulos `.rs` (carregados com `mod nome;`) e, com o Cargo, edita o `Cargo.toml`; **Formatar** roda o rustfmt no arquivo aberto, **Clippy** roda o `cargo clippy` no projeto, e **Exportar Cargo…** salva tudo numa pasta Cargo independente. A aba **Entrada (stdin)** alimenta a entrada padrão. **Executar** (⌘↩) compila e roda; **Testar** (⇧⌘↩) roda o `rustc --test` ou o `cargo test`, e um arquivo cuja primeira linha é `// rustc --test` é compilado como uma suíte de testes. A execução para depois de 5 segundos.
 
-O Rascunho executa projetos de um ou vários arquivos via `rustc` ou **Cargo**, em **Depuração** (onde estouro de inteiro e índice fora do vetor viram `panic!`) ou **Release** (com otimizações ativadas para comparar implementações). Use a barra de abas para criar módulos `.rs`, editar o `Cargo.toml`, formatar com `rustfmt`, analisar com `cargo clippy` ou exportar uma pasta de projeto Cargo; use a aba **Entrada (`stdin`)** para enviar dados à entrada padrão; aperte **⌘↩** para executar e **⇧⌘↩** para rodar testes (`rustc --test` ou `cargo test`). O painel traz 24 experimentos interativos e projetos práticos completos por categoria além dos 21 exemplos dos capítulos. A execução é interrompida depois de 5 segundos e o projeto fica salvo entre sessões.
+![O Rascunho rodando o primeiro experimento, Olá, mundo, com a saída embaixo do editor e os experimentos por categoria no painel](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/pt-BR/courses/rust/playground.png)
 
-## Como rodar
+O painel abre qualquer um dos 21 exemplos dos capítulos ou dos 24 experimentos, que dá para filtrar por categoria:
 
-Requisitos: macOS 26 ou mais novo, Xcode 26 (ou o toolchain do Swift 6.2) e o Rust instalado pelo [rustup](https://rustup.rs):
-
-```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
-O app procura o `rustc` em `$CARGO_HOME/bin`, `~/.cargo/bin`, `/opt/homebrew/bin` e `/usr/local/bin`. Sem ele, os capítulos continuam legíveis, e as boas-vindas mostram como instalar e um botão para procurar de novo. Para ligar o executável, o rustc usa o `cc` das Command Line Tools do Xcode.
-
-```bash
-git clone https://github.com/spider8/learn-rust.git
-```
-
-```bash
-cd learn-rust && ./build.sh run
-```
-
-O `build.sh` compila em release, compila o ícone e monta `build/Learn Rust.app`. Com `run`, ele também abre o app. Dá para abrir direto numa tela, por exemplo `./build.sh run -route exercise:forno` ou `-route chapter:variaveis`. Os outros argumentos estão no cabeçalho do `build.sh`: `-lang en` ou `-lang pt` (abre num idioma só nesta execução, sem mudar o escolhido no menu), `-appearance light`, `-window 1160x680`, `-test solution` (roda os testes ao abrir, sem gravar no progresso) e `-toolchain missing` (finge que o Rust não está instalado).
-
-A janela precisa de pelo menos 1160 × 732 pt com a barra lateral e o painel abertos.
-
-O progresso (código de cada exercício, dicas abertas, capítulos lidos e o Rascunho) fica em `~/Library/Application Support/LearnRust/`, em `progresso.json` para o português e `progress-en.json` para o inglês. O menu **Learn Rust › Zerar o progresso…** apaga, depois de confirmar, o progresso do idioma em uso.
-
-### Testes
-
-```bash
-swift test
-```
-
-Os 48 testes (alguns repetidos para cada exercício ou idioma), com o rustc instalado, conferem nos dois idiomas que:
-
-- a solução de cada exercício passa em todos os testes, e o código inicial não passa (nos exercícios **Implemente** ele compila e falha; nos **Faça compilar** ele não compila, e o código de erro que o exercício cita é o que o rustc dá; nos **Refatore** ele usa a palavra proibida);
-- 105 respostas erradas plausíveis por idioma falham em pelo menos um teste ou são recusadas;
-- a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo erro, a mesma saída ou o mesmo pânico;
-- cada exemplo dos capítulos faz o que o texto diz: compila e roda sem avisos, não compila (com o código de erro que o texto cita), entra em pânico ou avisa, conforme a marca do bloco;
-- todo desenho de memória dos capítulos se lê sem erro, e todo título de seção é de segundo nível;
-- um laço infinito é interrompido, tanto num programa quanto num teste, e a saída de um processo chega inteira, sem esperar por um processo filho que ficou rodando;
-- erros, pânicos, `assert_eq!` e o que o teste imprimiu são lidos da saída do rustc;
-- o inglês e o português têm os mesmos capítulos, seções, exemplos (com as mesmas marcas), exercícios, testes, dicas e respostas das previsões, e nenhum dos dois ficou com frases do outro idioma;
-- o idioma da primeira abertura sai das preferências do macOS, e o glossário de erros tem as mesmas entradas nos dois idiomas.
-
-Sem o rustc, os testes que dependem dele são pulados.
-
-## Atalhos
-
-| Atalho | Ação |
+| Categoria | Experimentos |
 | --- | --- |
-| ⌘↩ | Testar o exercício (ou responder, num **Preveja**), ou executar o Rascunho |
-| ⇧⌘↩ | Rodar testes no Rascunho (`rustc --test` ou `cargo test`) |
-| ⌘[ e ⌘] | Exercício anterior e próximo |
-| ⌥⌘0 | Mostrar ou esconder o painel |
-| ⌘+, ⌘− e ⌘0 | Aumentar, diminuir e voltar o tamanho do texto |
+| Básicos e stdin | Olá, mundo · Ler linhas do stdin · Calculadora via stdin · Laço com valor · Mover e emprestar · Pânico em tempo de execução |
+| Memória e alocação | Tamanhos, alinhamento e nicho · Ordem dos campos e padding · Crescimento e realocações do Vec · String, &str e Cow\<str\> · Box, Rc e Arc na memória |
+| Comparar implementações | Vec::new vs capacidade inicial · Busca: Vec vs HashSet vs BTreeSet · Iterador preguiçoso vs collect · Montar texto: format! vs push_str · Clonar vs emprestar &str |
+| Múltiplos arquivos e Cargo | Módulos em vários arquivos · Biblioteca e testes com Cargo · Relatório via stdin com Cargo |
+| Projetos práticos | Calculadora de terminal · Sistema bancário · Analisador de texto · Gerenciador de tarefas · Processador paralelo |
 
-## Organização
+## Como é conferido
 
-```
-Sources/RustCore/      núcleo sem interface: acha o rustc, compila, roda e lê a saída
-  Toolchain.swift        onde está o rustc e com que ambiente chamá-lo
-  RustRunner.swift       testes de exercício e execução do Rascunho (rustc e Cargo) e dos exemplos
-  PlaygroundProject.swift projeto multiarquivo, exportação Cargo e 19 experimentos bilíngues
-  PlaygroundProjects.swift 5 projetos práticos completos em Cargo (calculadora, banco, analisador, tarefas, processador paralelo)
-  Diagnostic.swift       os erros e avisos do --error-format=json
-  ErrorGlossary.swift    explicações dos erros mais comuns, em português e em inglês
-  Course.swift           capítulos e exercícios lidos de Resources/<idioma>/
-  AppLanguage.swift      os dois idiomas e qual usar ao abrir
-  MemoryDiagram.swift    o formato dos desenhos de pilha e heap
-  Highlighter.swift      destaque de sintaxe de Rust
-Sources/LearnRust/     o app em SwiftUI
-Resources/pt/, en/     o curso em cada idioma, com os mesmos ids:
-  chapters/              os capítulos em Markdown e o índice
-  exercises/             cada exercício: enunciado, código inicial, solução e testes
-Tests/RustCoreTests/   testes do núcleo e respostas erradas de cada exercício (WrongAnswers/pt e en)
-Icon/                  o ícone em camadas (Icon Composer) e o script que o compila
+Os testes do pacote passam cada pedaço do curso pelo rustc de verdade, em português e em inglês:
+
+```bash
+swift test --filter RustCoreTests
 ```
 
-Os blocos de código dos capítulos (iguais nos dois idiomas) seguem as marcas do mdBook: `rust` roda, `rust,playground` também inclui o exemplo na lista do Rascunho, `rust,compile_fail` não compila de propósito, `rust,should_panic` entra em pânico, `rust,ignore` só aparece. Há uma marca a mais, `rust,aviso`, para os exemplos que existem para mostrar um aviso do compilador, e o código do erro esperado pode vir junto: `rust,compile_fail,E0382`.
+- a solução de cada exercício passa em todos os testes, e o código inicial não: um **Implemente** compila e falha, um **Faça compilar** não compila e o primeiro erro é o código que o exercício cita (e toda dica que diz "O E0xxx diz…" cita um erro que o rustc dá mesmo), um **Refatore** começa com uma palavra proibida;
+- 111 respostas erradas mas plausíveis por idioma, de 75 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
+- a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo código de erro, a mesma saída ou um pânico;
+- cada exemplo dos capítulos faz o que a marca dele diz (roda limpo, falha com o código de erro que cita, entra em pânico ou dá aviso), e um erro na linha N de um bloco aparece na linha N;
+- cada experimento do Rascunho roda limpo, e todo `Cargo.toml` deles é o manifesto padrão do curso;
+- o runner interrompe um programa sem fim e um teste sem fim, alimenta a entrada padrão, lê as falhas de `assert_eq!` e os pânicos, e roda projetos com vários arquivos, Cargo, rustfmt e Clippy.
 
-Um bloco ` ```memoria ` vira desenho. Uma linha sem recuo abre um quadro da pilha (o nome da função) ou o `heap`; as linhas recuadas são `nome: valor`, onde o valor é um texto, `movido` (ou `moved`) ou `-> alvo nota`, e o alvo é um bloco do heap, uma célula dele contando do zero (`a[4]`, para uma slice que começa no meio) ou `quadro.variável`. No heap, `id: [c é l u l a s]` ou `id: liberado` (ou `freed`). Uma linha `--- título` começa um novo passo.
+Os testes comuns aos cursos de Rust, Go e Shell (`swift test --filter CodeCoursesTests`) conferem que os dois idiomas têm os mesmos capítulos, seções, exemplos, exercícios, testes e dicas, sem frase sobrando do outro idioma, que todo desenho de memória é lido sem erro e que todo título de capítulo é de segundo nível. Sem o rustc, os testes que precisam dele são pulados. O curso não tem scripts próprios em `tools/`.
+
+## Como é feito
+
+As telas são as que os três cursos de programação dividem, no [CodeUI](https://github.com/spider8/learn-things/tree/main/Sources/CodeUI), sobre o modelo e o executor de processos do [CodeCore](https://github.com/spider8/learn-things/tree/main/Sources/CodeCore). O que é só do Rust fica no [RustCore](https://github.com/spider8/learn-things/tree/main/Sources/RustCore): achar o rustc e o Cargo, compilar e rodar testes, exemplos e projetos do Rascunho, ler os diagnósticos em JSON do rustc e a saída do libtest, o glossário de erros e o realce de sintaxe. O [RustUI](https://github.com/spider8/learn-things/tree/main/Sources/RustUI) tem os textos do curso e o Rascunho com vários arquivos. O conteúdo fica em [Resources/rust](https://github.com/spider8/learn-things/tree/main/Resources/rust), uma vez por idioma, com os mesmos ids: capítulos em Markdown, uma pasta por exercício (enunciado, código inicial, solução, testes), os projetos do Rascunho e o glossário de erros.
+
+Os blocos de código dos capítulos usam as marcas do mdBook: `rust` roda, `rust,compile_fail,E0382` precisa falhar com esse erro, `rust,should_panic` entra em pânico, `rust,ignore` só aparece, `rust,playground` lista o exemplo também no Rascunho, e `rust,aviso` precisa compilar com um aviso. Um bloco `memoria` vira desenho:
 
 ```
 main
@@ -268,6 +143,40 @@ heap
   a: [F e r r i s]
 ```
 
+## Como usar
+
+Aprenda Rust é um dos nove cursos do [Learn Things](https://github.com/spider8/learn-things/blob/main/README.pt-BR.md), um app nativo para macOS. Os cursos dividem a mesma janela e, com ela, o histórico de estudo, a busca em todos os cursos, os marcadores, as anotações e uma revisão diária dos exercícios e perguntas de SQL, Parsers, Rust, Go e Shell. O curso e o código dele moram naquele repositório.
+
+Requisitos: macOS 26 ou mais novo, em Apple silicon, e Swift 6.2 (Xcode 26 ou as ferramentas de linha de comando equivalentes). Este curso precisa também do `rustc` e do `cargo`, instalados pelo [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`.
+
+```bash
+git clone https://github.com/spider8/learn-things.git
+```
+
+```bash
+cd learn-things && ./build.sh run -route rust
+```
+
+`-route rust` abre o app neste curso. Depois disso ele reabre onde você parou.
+
+## Os outros cursos
+
+| Curso | O que você constrói ou pratica |
+|---|---|
+| [TCP do zero](https://github.com/spider8/build-your-tcp/blob/main/README.pt-BR.md) | uma pilha TCP/IP e um servidor HTTP/1.1 em cima dela, peça por peça, em TypeScript |
+| [SQL a fundo](https://github.com/spider8/learn-sql/blob/main/README.pt-BR.md) | SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade |
+| [Parsers na prática](https://github.com/spider8/parsers/blob/main/README.pt-BR.md) | gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript |
+| **Aprenda Rust** (este) | Rust com o compilador ao lado, de ownership a async e unsafe |
+| [Aprenda Go](https://github.com/spider8/learn-go/blob/main/README.pt-BR.md) | Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo `go test` |
+| [Aprenda shell](https://github.com/spider8/learn-shell/blob/main/README.pt-BR.md) | scripts de shell no bash do Mac, do `printf` ao `trap`, e guias de grep, sed e awk |
+| [Banco do zero](https://github.com/spider8/build-your-database/blob/main/README.pt-BR.md) | um banco relacional, das varints às B-trees e índices, em TypeScript, no formato de arquivo do SQLite |
+| [Editor do zero](https://github.com/spider8/build-your-editor/blob/main/README.pt-BR.md) | um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim |
+| [Navegador do zero](https://github.com/spider8/build-your-browser/blob/main/README.pt-BR.md) | um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit |
+
+## O app independente
+
+Este curso já foi um app separado. A última versão dele está guardada na tag [`standalone-final`](https://github.com/spider8/learn-rust/tree/standalone-final) deste repositório.
+
 ## Licença
 
-MIT. Os textos e exercícios são originais. A ordem dos assuntos segue a do [livro oficial](https://doc.rust-lang.org/book/), e a ideia dos exercícios do tipo **Faça compilar** vem do [Rustlings](https://github.com/rust-lang/rustlings) (MIT).
+MIT. Veja [LICENSE](LICENSE).
