@@ -19,7 +19,7 @@ From ownership and borrowing to traits, lifetimes, threads, async and unsafe, wi
   <img src="https://img.shields.io/badge/SwiftUI-Liquid%20Glass-0A84FF?logo=swift&logoColor=white" alt="SwiftUI, Liquid Glass">
 </p>
 
-Part of [Learn Things](https://github.com/spider8/learn-things/blob/main/README.md), nine hands-on programming courses in one macOS app.
+Part of [Learn Things](https://github.com/spider8/learn-things/blob/main/README.md), ten hands-on programming courses in one macOS app.
 
 ![The Try without panicking exercise: the Rust file in the editor, its three tests not run yet, and the prompt and hints in the inspector](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/rust.png)
 
@@ -145,7 +145,7 @@ heap
 
 ## Get it
 
-Learn Rust is one of the nine courses of [Learn Things](https://github.com/spider8/learn-things), a native macOS app. The courses share one window, and with it the study history, search across every course, bookmarks and notes, and a daily review of the exercises and questions in SQL, Parsers, Rust, Go and Shell. The course and its code live in that repository.
+Learn Rust is one of the ten courses of [Learn Things](https://github.com/spider8/learn-things), a native macOS app. The courses share one window, and with it the study history, search across every course, bookmarks and notes, and a daily review of the exercises and questions in SQL, Parsers, Rust, Go and Shell. The course and its code live in that repository.
 
 **Download** the app from the [latest release](https://github.com/spider8/learn-things/releases/latest): macOS 26 or later, on Apple silicon. The app is signed but not notarized by Apple, so the first time macOS refuses to open it: open **System Settings › Privacy & Security** and click **Open Anyway**, which asks for an administrator's password once. The release notes have the steps. This course also needs `rustc` and `cargo`, installed with [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`.
 
@@ -174,6 +174,7 @@ cd learn-things && ./build.sh run -route rust
 | [Build Your Database](https://github.com/spider8/build-your-database) | a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format |
 | [Build Your Editor](https://github.com/spider8/build-your-editor) | a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim |
 | [Build Your Browser](https://github.com/spider8/build-your-browser) | a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit |
+| [Build Your 3D Projection](https://github.com/spider8/build-your-3d-projection) | a small 3D engine, from a point on the panel to the isometric view, faces, light, a camera, perspective and clipping, in TypeScript, drawn as SVG |
 
 ## The standalone app
 
