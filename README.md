@@ -21,13 +21,13 @@ From ownership and borrowing to traits, lifetimes, threads, async and unsafe, wi
 
 Part of [Learn Things](https://github.com/spider8/learn-things/blob/main/README.md), ten hands-on programming courses in one macOS app.
 
-![The Try without panicking exercise: the Rust file in the editor, its three tests not run yet, and the prompt and hints in the inspector](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/rust.png)
+![The Try without panicking exercise: the Rust file in the editor, two of its three tests passing with the starter code, and the prompt and hints in the inspector](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/rust.png)
 
 ## What's inside
 
 - **25 chapters**, from *Hello, compiler* to *Macros and Unsafe Rust*: variables, types and expressions, ownership, borrowing, slices, structs, enums and `match`, `Vec`, `String` and `HashMap`, errors with `Result`, modules, generics and traits, lifetimes, closures and iterators, `Box`, `Rc` and `Weak`, interior mutability, threads, writing tests, a cumulative review, practical projects, files and JSON, trait objects, `async`/`await` and Tokio, macros and `unsafe`.
-- **179 Rust blocks** in the chapters. 132 have **Run**, 38 fail to compile on purpose and have **Compile**, and 9 are only for reading. 24 drawings of the stack and the heap, in 15 chapters.
-- **121 exercises** of four kinds: 23 **Make it compile**, 56 **Implement**, 29 **Predict** and 13 **Refactor**. The 92 that are graded by tests have 353 tests between them.
+- **180 Rust blocks** in the chapters. 133 have **Run**, 38 fail to compile on purpose and have **Compile**, and 9 are only for reading. 24 drawings of the stack and the heap, in 15 chapters.
+- **121 exercises** of four kinds: 23 **Make it compile**, 56 **Implement**, 29 **Predict** and 13 **Refactor**. The 92 that are graded by tests have 359 tests between them.
 - **Playground:** a project of one or more files, run with rustc or Cargo, in Debug or Release, with standard input, rustfmt and Clippy. It opens any chapter example and comes with 24 experiments, 7 of them Cargo projects.
 - **28 compiler errors explained** in plain words, from E0004 to E0716, next to rustc's own message and its `rustc --explain` text.
 
@@ -47,7 +47,7 @@ Each exercise is one `.rs` file, with the prompt, the hints and a link back to i
 
 ![The Oven time exercise run with its starter code: the test for a pie past its time panics because the u32 subtraction overflows](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/courses/rust/failing-test.png)
 
-Hints open one at a time. **See the Solution** asks for confirmation the first time, then shows the reference solution, which you can **Load in Editor** or **Compare** with your code. **Restore Starter Code** puts the file back as it began. On a Mac with Apple Intelligence, **Explain** next to a compiler error or a failed test asks the on-device model what went wrong, without showing it the solution.
+Hints open one at a time. **See the Solution** asks for confirmation the first time, then shows the reference solution, which you can **Load in Editor** or check against your code. **Restore Starter Code** puts the file back as it began, and **Open in Playground** takes a copy of the code there, where you can run its `main` and see what it prints. On a Mac with Apple Intelligence, **Explain** next to a compiler error or a failed test asks the on-device model what went wrong, without showing it the solution.
 
 | # | Chapter | Make it compile | Implement | Predict | Refactor | Drawings |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -122,7 +122,8 @@ swift test --filter RustCoreTests
 ```
 
 - every exercise's solution passes all its tests, and its starter code doesn't: an **Implement** compiles and fails, a **Make it compile** doesn't compile and its first error is the code the exercise names (and any hint that says "E0xxx says…" names an error rustc really gives), a **Refactor** starts with a forbidden word;
-- 111 wrong but plausible answers per language, for 75 exercises, each fail at least one test or are rejected, with the same file names in both languages;
+- 168 wrong but plausible answers per language, for 92 exercises, each fail at least one test or are rejected, with the same file names in both languages;
+- 15 right answers written differently from the solution, for the exercises that check how the code is written, are accepted;
 - the right answer to every **Predict** is what rustc does with the program: the same error code, the same output or a panic;
 - every chapter example does what its tag says (runs cleanly, fails with the error code it names, panics, or warns), and an error on line N of a block is reported on line N;
 - every playground experiment runs cleanly, and every `Cargo.toml` in them is the course's default manifest;
